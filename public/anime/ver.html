@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ver Anime - AniNova</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            /* Paleta estilo Crunchyroll / animeflv.ar */
             --accent: #f47521;
             --accent2: #ff8833;
             --on-accent: #0b0c10;
@@ -28,12 +29,15 @@
             color: var(--text);
             font-family: 'Outfit', sans-serif;
             min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
+        a { color: inherit; }
 
         /* ── HEADER ── */
         header {
-            background: rgba(13,13,13,0.97);
-            backdrop-filter: blur(12px);
+            background: rgba(11, 12, 16, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
             padding: 0 24px;
             position: sticky;
@@ -44,7 +48,7 @@
             align-items: center;
         }
         .header-inner {
-            max-width: 1200px;
+            max-width: 1440px;
             margin: 0 auto;
             width: 100%;
             display: flex;
@@ -55,82 +59,118 @@
         .logo h1 { font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
         .logo .highlight { color: var(--accent); }
         nav ul { list-style: none; display: flex; gap: 24px; }
-        nav ul li a { text-decoration: none; color: var(--text2); font-size: 0.875rem; font-weight: 500; transition: color 0.2s; }
+        nav ul li a { text-decoration: none; color: var(--text2); font-size: 0.875rem; font-weight: 500; transition: color 0.2s; white-space: nowrap; }
         nav ul li a:hover { color: #fff; }
 
-        /* ── MAIN LAYOUT ── */
+        /* ── LAYOUT ── */
         .player-page {
-            max-width: 1200px;
+            max-width: 1440px;
             margin: 0 auto;
-            padding: 20px 20px 60px;
+            padding: 22px 24px 60px;
         }
-        /* Dos columnas en escritorio: player + lista de episodios al lado */
         .player-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 330px;
+            grid-template-columns: minmax(0, 1fr) 340px;
             gap: 24px;
             align-items: start;
         }
-        @media (max-width: 960px) {
-            .player-layout { grid-template-columns: 1fr; }
+        .player-main { min-width: 0; }
+
+        /* ── CABECERA DEL EPISODIO ── */
+        .watch-head { margin-top: 16px; min-width: 0; }
+        .watch-crumb {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            color: var(--accent2);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .watch-crumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .watch-crumb:hover span { text-decoration: underline; }
+        .watch-crumb i { font-size: 0.75rem; }
+        #activeEpisodeTitle {
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            line-height: 1.25;
+            margin-top: 4px;
         }
 
-        /* ── LISTA LATERAL DE EPISODIOS (estilo animeflv.ar) ── */
+        /* ── LISTA LATERAL DE EPISODIOS ── */
         .ep-sidebar {
             background: var(--bg2);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 12px;
             overflow: hidden;
             position: sticky;
-            top: 76px;
+            top: 80px;
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 100px);
+            min-width: 0;
         }
-        @media (max-width: 960px) { .ep-sidebar { position: static; } }
         .ep-sidebar-head {
-            padding: 12px 14px;
+            padding: 12px 10px 12px 14px;
             font-size: 0.75rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1.3px;
             color: var(--text2);
             border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 8px;
         }
+        .ep-sidebar-head > span:first-child { flex: 1; min-width: 0; }
         .ep-sidebar-head i { color: var(--accent); margin-right: 6px; }
         .ep-sidebar-count { color: var(--text3); font-weight: 500; letter-spacing: 0; text-transform: none; }
+        .ep-sort {
+            background: none; border: 1px solid var(--border); color: var(--text2);
+            border-radius: 8px; padding: 5px 8px; cursor: pointer; font: inherit;
+            font-size: 0.7rem; letter-spacing: 0; text-transform: none; display: inline-flex; gap: 6px; align-items: center;
+        }
+        .ep-sort i { color: var(--text2); margin: 0; }
+        .ep-sort:hover { color: #fff; border-color: var(--text3); }
         .ep-sidebar-list {
-            max-height: 560px;
+            position: relative;
+            flex: 1;
+            min-height: 0;
             overflow-y: auto;
+            overscroll-behavior: contain;
             scrollbar-width: thin;
             scrollbar-color: var(--border) transparent;
         }
-        @media (max-width: 960px) { .ep-sidebar-list { max-height: 420px; } }
         .ep-row {
             display: flex;
             align-items: center;
             gap: 12px;
             padding: 9px 12px;
             cursor: pointer;
+            border-left: 3px solid transparent;
             border-bottom: 1px solid rgba(255, 255, 255, 0.03);
             transition: background 0.15s;
         }
         .ep-row:hover { background: var(--bg3); }
-        .ep-row.active {
-            background: rgba(244, 117, 33, 0.12);
-            border-left: 3px solid var(--accent);
-            padding-left: 9px;
-        }
+        .ep-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        .ep-row.active { background: rgba(244, 117, 33, 0.12); border-left-color: var(--accent); }
         .ep-row-thumb {
             flex-shrink: 0;
-            width: 92px;
+            width: 88px;
             aspect-ratio: 16 / 10;
-            border-radius: 6px;
+            border-radius: 7px;
             overflow: hidden;
             background: var(--bg3);
             position: relative;
         }
         .ep-row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .ep-row-thumb .thumb-num {
+            position: absolute; left: 6px; bottom: 4px;
+            font-size: 0.7rem; font-weight: 800; color: #fff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+        }
         .ep-row-thumb .thumb-play {
             position: absolute;
             inset: 0;
@@ -139,36 +179,40 @@
             justify-content: center;
             color: #fff;
             font-size: 0.8rem;
-            background: rgba(0, 0, 0, 0.35);
+            background: rgba(0, 0, 0, 0.4);
             opacity: 0;
             transition: opacity 0.15s;
         }
         .ep-row:hover .thumb-play { opacity: 1; }
-        .ep-row.active .thumb-play { opacity: 1; background: rgba(244, 117, 33, 0.45); }
-        .ep-row-info { min-width: 0; }
-        .ep-row-info .ep-row-num { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+        .ep-row.active .thumb-play { opacity: 1; background: rgba(244, 117, 33, 0.5); }
+        .ep-row-thumb .thumb-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,0.15); }
+        .ep-row-thumb .thumb-bar i { display: block; height: 100%; background: var(--accent); }
+        .ep-row-info { flex: 1; min-width: 0; }
+        .ep-row-info .ep-row-num { font-size: 0.86rem; font-weight: 700; color: var(--text); }
         .ep-row.active .ep-row-num { color: var(--accent2); }
         .ep-row-info .ep-row-name {
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             color: var(--text3);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
+        .ep-row-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
         .ep-row-badge {
-            margin-left: auto;
-            flex-shrink: 0;
-            font-size: 0.62rem;
+            font-size: 0.6rem;
             font-weight: 800;
             text-transform: uppercase;
             color: var(--on-accent);
             background: var(--accent);
-            border-radius: 3px;
+            border-radius: 4px;
             padding: 2px 6px;
         }
-        .ep-row .seen-check { display: none; margin-left: auto; flex-shrink: 0; color: #4caf7d; font-size: 0.75rem; }
+        .ep-row-mark { font-size: 0.7rem; color: var(--accent2); font-variant-numeric: tabular-nums; }
+        .ep-row-mark:empty { display: none; }
+        .ep-row .seen-check { display: none; color: #4caf7d; font-size: 0.78rem; }
         .ep-row.seen .seen-check { display: inline; }
         .ep-row.seen .ep-row-num { color: var(--text2); }
+        .ep-row.seen.active .ep-row-num { color: var(--accent2); }
         .ep-jump {
             display: flex;
             gap: 6px;
@@ -181,10 +225,10 @@
             background: var(--bg3);
             border: 1px solid var(--border);
             color: var(--text);
-            border-radius: 6px;
-            padding: 7px 10px;
+            border-radius: 8px;
+            padding: 8px 10px;
             font-family: inherit;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             outline: none;
         }
         .ep-jump input:focus { border-color: var(--accent); }
@@ -192,253 +236,73 @@
             background: var(--accent);
             border: none;
             color: var(--on-accent);
-            border-radius: 6px;
-            padding: 7px 14px;
+            border-radius: 8px;
+            padding: 8px 14px;
             font-family: inherit;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 700;
             cursor: pointer;
         }
 
-        /* ── TOP BAR ── */
-        .top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 16px;
-        }
-        .back-btn {
-            background: none;
-            border: none;
-            color: var(--text2);
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.875rem;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 0;
-            transition: color 0.2s;
-        }
-        .back-btn:hover { color: #fff; }
-        #activeEpisodeTitle {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text2);
-            display: none;
-        }
-
-        /* ── VIDEO PLAYER ── */
-        .video-wrapper {
-            position: relative;
-            aspect-ratio: 16 / 9;
-            background: #000;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 8px 40px rgba(0,0,0,0.7);
-            margin-bottom: 16px;
-        }
-        #videoPlayer {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: none;
-        }
-        .placeholder-message {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            background: #0a0a0a;
-            color: var(--text3);
-        }
-        .placeholder-message i { font-size: 2.5rem; color: var(--border); }
-        .placeholder-message h3 { font-size: 1.1rem; color: var(--text2); }
-        .placeholder-message p { font-size: 0.85rem; }
-
-        /* ── EP NAVIGATION ── */
-        .ep-nav {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        .control-btn {
-            padding: 9px 20px;
-            background: var(--bg3);
-            border: 1px solid var(--border);
-            color: var(--text2);
-            border-radius: 6px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.85rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s;
-        }
-        .control-btn:hover:not(:disabled) { background: var(--border); color: #fff; }
-        .control-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .ep-nav-center { font-size: 0.85rem; color: var(--text3); }
-
-        /* Marcador de progreso */
+        /* ── MARCADOR ── */
         .mark-bar {
-            display: none; align-items: center; gap: 10px; flex-wrap: wrap;
-            margin-top: 10px; padding: 9px 12px;
-            background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+            display: none; align-items: center; gap: 10px;
+            margin-top: 16px; padding: 10px 12px;
+            background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
             font-size: 0.85rem; color: var(--text2);
         }
         .mark-bar.visible { display: flex; }
-        .mark-bar .mark-time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); font-size: 1rem; min-width: 52px; }
-        .mark-bar .mark-state { color: var(--text3); font-size: 0.78rem; }
-        .mark-bar .mark-actions { margin-left: auto; display: flex; gap: 6px; }
+        .mark-bar > i { color: var(--accent); }
+        .mark-bar .mark-time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); font-size: 1rem; min-width: 48px; }
+        .mark-bar .mark-state { color: var(--text3); font-size: 0.78rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mark-bar .mark-actions { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
         .mark-bar button {
             background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
             border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; font-family: inherit;
         }
         .mark-bar button:hover { color: #fff; border-color: var(--text3); }
-        .mark-bar button.primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 700; }
+        .mark-bar button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 64px; }
         .mark-resume {
-            display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-            background: rgba(244, 117, 33, 0.12); border: 1px solid rgba(244, 117, 33, 0.45);
-            color: var(--text); font-size: 0.88rem; line-height: 1.4;
+            display: none; margin-top: 14px; padding: 11px 14px; border-radius: 12px;
+            background: rgba(244, 117, 33, 0.1); border: 1px solid rgba(244, 117, 33, 0.4);
+            color: var(--text); font-size: 0.88rem; line-height: 1.45;
         }
         .mark-resume.visible { display: block; }
         .mark-resume b { color: var(--accent2); font-variant-numeric: tabular-nums; }
-        .ep-row-mark { margin-left: auto; flex-shrink: 0; font-size: 0.7rem; color: var(--accent2); font-variant-numeric: tabular-nums; }
-        .ep-row-mark + .seen-check { margin-left: 6px; }
-        .ep-row-mark:empty { display: none; }
-        .ep-row-badge + .ep-row-mark { margin-left: 6px; }
-        .server-btn small { opacity: 0.65; font-weight: 400; margin-left: 4px; }
 
-        /* ── SERVER SECTION ── */
-        .server-section { margin-bottom: 24px; }
-        .server-label {
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text3);
-            margin-bottom: 10px;
-        }
-        .lang-tabs {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .lang-tab {
-            padding: 6px 18px;
-            border-radius: 20px;
-            border: 2px solid var(--border);
-            background: transparent;
-            color: var(--text2);
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            transition: all 0.2s;
-            display: none;
-        }
-        .lang-tab.visible { display: inline-flex; align-items: center; gap: 5px; }
-        .lang-tab.active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-        .lang-tab:hover:not(.active) { border-color: #444; color: #fff; }
-        .server-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            min-height: 36px;
-        }
-        .server-btn {
-            padding: 7px 16px;
-            background: var(--bg3);
-            border: 1px solid var(--border);
-            color: var(--text2);
-            border-radius: 6px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 600;
-            transition: all 0.2s;
-        }
-        .server-btn:hover { background: var(--border); color: #fff; }
-        .server-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+        .server-list .loading { padding: 8px 0; }
 
         /* ── DIVIDER ── */
-        .divider {
-            border: none;
-            border-top: 1px solid var(--border);
-            margin: 20px 0;
-        }
+        .divider { border: none; border-top: 1px solid var(--border); margin: 26px 0; }
 
-        /* ── EPISODES SECTION ── */
-        .section-heading {
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--text3);
-            margin-bottom: 12px;
+        /* ── FICHA DEL ANIME ── */
+        .info-card { display: flex; gap: 20px; align-items: flex-start; }
+        .info-poster {
+            flex-shrink: 0; width: 120px; aspect-ratio: 2 / 3; object-fit: cover;
+            border-radius: 10px; background: var(--bg3);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         }
-        .range-selector {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 12px;
+        .info-body { min-width: 0; flex: 1; }
+        .info-body h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.25; margin-bottom: 10px; }
+        .info-body h2 a { text-decoration: none; }
+        .info-body h2 a:hover { color: var(--accent2); }
+        .info-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .info-chips span {
+            font-size: 0.74rem; font-weight: 600; color: var(--text2);
+            background: var(--bg3); border: 1px solid var(--border);
+            border-radius: 999px; padding: 3px 10px;
         }
-        .range-btn {
-            padding: 4px 12px;
-            background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text3);
-            border-radius: 4px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.78rem;
-            transition: all 0.2s;
+        .info-chips span.hl { color: var(--accent2); border-color: rgba(244, 117, 33, 0.4); }
+        .info-synopsis {
+            color: var(--text2); font-size: 0.9rem; line-height: 1.65;
+            display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
         }
-        .range-btn:hover { border-color: #444; color: var(--text2); }
-        .range-btn.active { background: var(--bg3); border-color: #555; color: #fff; }
-        .episodes-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .episode-btn {
-            padding: 10px 14px;
-            background: var(--bg3);
-            border: 1px solid var(--border);
-            color: var(--text2);
-            border-radius: 6px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 600;
-            min-width: 90px;
-            text-align: center;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-        }
-        .episode-btn i { font-size: 0.7rem; opacity: 0.6; }
-        .episode-btn:hover { background: var(--border); color: #fff; }
-        .episode-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-        .episode-btn.active i { opacity: 1; }
+        .info-synopsis.open { -webkit-line-clamp: unset; line-clamp: unset; display: block; }
+        .info-more { background: none; border: 0; color: var(--accent2); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; margin-top: 6px; padding: 0; }
+        .anime-info-detailed h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 10px; }
+        .anime-info-detailed p { color: var(--text2); line-height: 1.65; font-size: 0.9rem; }
 
-        /* ── ANIME INFO ── */
-        .anime-info-detailed h2 { font-size: 1.6rem; font-weight: 700; margin-bottom: 10px; line-height: 1.2; }
-        .anime-info-detailed p { color: var(--text2); line-height: 1.65; margin-bottom: 6px; font-size: 0.9rem; }
-        .synopsis-es { color: var(--text3) !important; }
-        .anime-info-detailed strong { color: var(--text); }
-
-        /* ── COMMENTS ── */
+        /* ── COMENTARIOS ── */
         .comments-section h3 {
             font-size: 1rem;
             font-weight: 700;
@@ -455,19 +319,14 @@
             font-size: 0.72rem;
             font-weight: 700;
         }
-        .comment-input-area {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
-            align-items: flex-start;
-        }
-        .comment-input-area > div { flex: 1; }
+        .comment-input-area { display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-start; }
+        .comment-input-area > div { flex: 1; min-width: 0; }
         #commentInput {
             width: 100%;
             background: var(--bg3);
             border: 1px solid var(--border);
             color: #fff;
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 12px;
             font-family: inherit;
             font-size: 0.875rem;
@@ -475,14 +334,14 @@
             height: 80px;
             transition: border-color 0.2s;
         }
-        #commentInput:focus { outline: none; border-color: #444; }
+        #commentInput:focus { outline: none; border-color: var(--accent); }
         .comment-char-count { font-size: 0.72rem; color: var(--text3); text-align: right; margin-top: 4px; }
         .comment-error { color: var(--accent); font-size: 0.8rem; margin-top: 4px; display: none; }
         .comment-send-btn {
             background: var(--accent);
             border: none;
             color: var(--on-accent);
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 12px 16px;
             cursor: pointer;
             font-size: 1rem;
@@ -493,20 +352,15 @@
         .comment-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .comment-item {
             padding: 12px 14px;
-            background: var(--bg3);
+            background: var(--bg2);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             margin-bottom: 8px;
         }
-        .comment-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
+        .comment-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
         .comment-author { font-weight: 700; color: var(--accent); font-size: 0.85rem; }
         .comment-time { color: var(--text3); font-size: 0.78rem; }
-        .comment-text { color: var(--text2); font-size: 0.875rem; line-height: 1.5; }
+        .comment-text { color: var(--text2); font-size: 0.875rem; line-height: 1.5; word-break: break-word; }
         .comment-empty { color: var(--text3); text-align: center; padding: 24px; font-size: 0.9rem; }
 
         .loading { color: var(--text3); padding: 16px 0; font-size: 0.875rem; }
@@ -522,16 +376,70 @@
             line-height: 1.7;
         }
 
-        /* ── RESPONSIVE ── */
-        @media (max-width: 600px) {
-            header { padding: 0 14px; }
-            nav { display: none; }
-            .player-page { padding: 14px 14px 60px; }
-            .episode-btn { min-width: 70px; padding: 8px 10px; }
-            .anime-info-detailed h2 { font-size: 1.25rem; }
+        /* ── UNA COLUMNA (tablet/móvil) y MODO CINE ──
+           La lista de episodios pasa justo debajo del vídeo y los servidores. */
+        @media (max-width: 960px) {
+            .player-layout { display: flex; flex-direction: column; gap: 0; }
+            .player-main { display: contents; }
+            .player-main > * { width: 100%; }
+            .ep-sidebar { order: 1; position: static; max-height: none; margin: 22px 0 0; width: 100%; }
+            .ep-sidebar-list { max-height: 360px; }
+            .player-main > .divider, .anime-info-detailed, .comments-section { order: 2; }
+        }
+        body.pk-theater .player-page { max-width: 1680px; }
+        body.pk-theater .player-layout { display: flex; flex-direction: column; gap: 0; }
+        body.pk-theater .player-main { display: contents; }
+        body.pk-theater .player-main > * { width: 100%; }
+        body.pk-theater .pk-video {
+            width: min(100%, calc((100vh - 110px) * 16 / 9));
+            width: min(100%, calc((100svh - 110px) * 16 / 9));
+        }
+        body.pk-theater .player-main > :not(.pk-video):not(.divider):not(.anime-info-detailed):not(.comments-section),
+        body.pk-theater .ep-sidebar,
+        body.pk-theater .player-main > .divider,
+        body.pk-theater .anime-info-detailed,
+        body.pk-theater .comments-section { max-width: 1200px; margin-left: auto; margin-right: auto; }
+        body.pk-theater .ep-sidebar { order: 1; position: static; max-height: none; margin-top: 22px; }
+        body.pk-theater .ep-sidebar-list { max-height: 360px; }
+        body.pk-theater .player-main > .divider,
+        body.pk-theater .anime-info-detailed,
+        body.pk-theater .comments-section { order: 2; }
+
+        /* ── MÓVIL ── */
+        @media (max-width: 768px) {
+            header { padding: 0 14px; position: relative; }
+            .player-page { padding: 0 14px 30px; }
+            /* Vídeo a todo el ancho y fijo arriba al desplazarse (como en las apps) */
+            body .pk-video {
+                width: calc(100% + 28px) !important;
+                max-width: none;
+                margin: 0 -14px;
+                position: sticky;
+                top: 0;
+                z-index: 60;
+            }
+            #activeEpisodeTitle { font-size: 1.15rem; }
+            .pk-bar > .pk-bar-group { width: 100%; }
+            .pk-bar > .pk-bar-group .pk-btn { flex: 1; }
+            .watch-head { margin-top: 12px; }
+            .mark-bar { padding: 8px 10px; gap: 8px; }
+            .mark-bar > span:not([class]) { display: none; }
+            .ep-sidebar-list { max-height: 320px; }
+            .info-poster { width: 92px; }
+            .info-card { gap: 14px; }
+            .info-body h2 { font-size: 1.1rem; }
+        }
+        @media (max-width: 420px) {
+            .mark-bar .mark-state { display: none; }
+        }
+        /* Apaisado en el móvil: el vídeo ocupa la pantalla y deja de ir fijo */
+        @media (max-width: 950px) and (max-height: 480px) and (orientation: landscape) {
+            header { position: relative; }
+            body .pk-video { position: relative; width: min(100%, calc(100vh * 16 / 9)) !important; margin: 0 auto; }
         }
     </style>
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=1">
+    <link rel="stylesheet" href="../assets/css/player.css?v=1">
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=2">
     <script src="../assets/js/app-shell.js?v=1" defer></script>
 </head>
 <body data-page="player">
@@ -559,77 +467,82 @@
       <div class="player-layout">
        <div class="player-main">
 
-        <!-- Top bar: back + episode title -->
-        <div class="top-bar">
-            <button class="back-btn" onclick="goBackToDetail()">
-                <i class="fas fa-arrow-left"></i> Volver
-            </button>
-            <span id="activeEpisodeTitle"></span>
+        <!-- Vídeo -->
+        <div class="pk-video" id="videoWrapper">
+            <iframe id="videoPlayer" src="" style="display:none"
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                allowfullscreen referrerpolicy="origin"></iframe>
+            <div id="placeholderMessage" class="placeholder-message">
+                <i class="fas fa-play-circle"></i>
+                <h3>Preparando el episodio</h3>
+                <p>Buscando servidores disponibles…</p>
+            </div>
         </div>
 
-        <!-- Video player -->
-        <div class="video-wrapper">
-            <iframe id="videoPlayer" src="" frameborder="0"
-                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                allowfullscreen></iframe>
-            <div id="placeholderMessage" class="placeholder-message">
-                <i class="fas fa-film"></i>
-                <h3>Selecciona un Servidor</h3>
-                <p>Buscando servidores disponibles...</p>
+        <!-- Título + navegación + herramientas -->
+        <div class="pk-bar">
+            <div class="watch-head" style="margin-top:0">
+                <a class="watch-crumb" href="#" onclick="goBackToDetail();return false" title="Ir a la ficha del anime">
+                    <i class="fas fa-arrow-left"></i><span id="watchAnimeName">Volver a la ficha</span>
+                </a>
+                <h1 id="activeEpisodeTitle">Cargando…</h1>
             </div>
+            <div class="pk-bar-group">
+                <button id="prevEpBtn" class="pk-btn" disabled title="Episodio anterior (P)">
+                    <i class="fas fa-chevron-left"></i> Anterior
+                </button>
+                <button id="nextEpBtn" class="pk-btn pk-primary" disabled title="Episodio siguiente (N)">
+                    Siguiente <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Servidores -->
+        <div class="pk-servers">
+            <div class="pk-servers-head">
+                <div class="pk-seg" id="langSeg">
+                    <button class="lang-tab" id="tabLat" onclick="switchLang('lat')" hidden>
+                        <span class="pk-dot" style="background:#f59e0b"></span> Latino
+                    </button>
+                    <button class="lang-tab" id="tabSub" onclick="switchLang('sub')" hidden>
+                        <span class="pk-dot" style="background:#60a5fa"></span> Subtitulado
+                    </button>
+                </div>
+                <div class="pk-bar-group">
+                    <button class="pk-tool" data-pk="reload" title="Recargar el reproductor (R)"><i class="fas fa-rotate-right"></i><span>Recargar</span></button>
+                    <button class="pk-tool" data-pk="next-server" title="Probar el siguiente servidor (S)"><i class="fas fa-shuffle"></i><span>Otro servidor</span></button>
+                    <button class="pk-tool pk-desktop" data-pk="theater" title="Modo cine (T)" aria-pressed="false"><i class="fas fa-tv"></i><span>Modo cine</span></button>
+                    <button class="pk-tool" data-pk="fullscreen" title="Pantalla completa (F)"><i class="fas fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="server-list" id="serverList">
+                <div class="loading">Buscando servidores…</div>
+            </div>
+            <p class="pk-hint">
+                ¿Se queda en negro o no carga? Pulsa <b>Otro servidor</b>; se recuerda el último que elijas.
+                <span class="pk-keys">Atajos: <kbd>N</kbd> siguiente · <kbd>P</kbd> anterior · <kbd>S</kbd> servidor · <kbd>T</kbd> modo cine · <kbd>F</kbd> pantalla completa</span>
+            </p>
         </div>
 
         <!-- Marcador: por dónde ibas -->
         <div class="mark-resume" id="markResume"></div>
         <div class="mark-bar" id="markBar">
-            <i class="fas fa-bookmark" style="color:var(--accent)"></i>
+            <i class="fas fa-bookmark"></i>
             <span>Marcador</span>
             <span class="mark-time" id="markTime">0:00</span>
             <span class="mark-state" id="markState"></span>
-            <div class="mark-actions">
-                <button type="button" onclick="Marker.nudge(-30)" title="Atrasar el marcador 30 s">−30s</button>
-                <button type="button" onclick="Marker.nudge(30)" title="Adelantar el marcador 30 s">+30s</button>
-                <button type="button" class="primary" id="markToggle" onclick="Marker.toggle()">Iniciar</button>
-            </div>
-        </div>
-
-        <!-- Episode navigation -->
-        <div class="ep-nav">
-            <button id="prevEpBtn" class="control-btn" disabled>
-                <i class="fas fa-chevron-left"></i> Anterior
-            </button>
-            <span class="ep-nav-center" id="epNavCenter"></span>
-            <button id="nextEpBtn" class="control-btn" disabled>
-                Siguiente <i class="fas fa-chevron-right"></i>
-            </button>
-        </div>
-
-        <!-- Server section -->
-        <div class="server-section">
-            <div class="server-label"><i class="fas fa-server"></i> &nbsp;Servidor</div>
-            <div class="lang-tabs">
-                <button class="lang-tab" id="tabLat" onclick="switchLang('lat')">
-                    <i class="fas fa-circle" style="font-size:0.5rem;color:#f59e0b"></i> Latino
-                </button>
-                <button class="lang-tab" id="tabSub" onclick="switchLang('sub')">
-                    <i class="fas fa-circle" style="font-size:0.5rem;color:#60a5fa"></i> Subtitulado
-                </button>
-            </div>
-            <div class="server-list">
-                <button class="server-btn" disabled>Cargando...</button>
-            </div>
         </div>
 
         <hr class="divider">
 
-        <!-- Anime info -->
+        <!-- Ficha del anime -->
         <div class="anime-info-detailed" id="animeInfoDetailed">
-            <div class="loading">Cargando información...</div>
+            <div class="loading">Cargando información…</div>
         </div>
 
         <hr class="divider">
 
-        <!-- Comments -->
+        <!-- Comentarios -->
         <div class="comments-section" id="commentsSection">
             <h3>
                 <i class="fas fa-comments"></i> Comentarios
@@ -638,12 +551,12 @@
             <div class="comment-input-area">
                 <div>
                     <textarea id="commentInput"
-                        placeholder="Escribe tu comentario anónimo... (máx. 500 caracteres)"
+                        placeholder="Escribe un comentario… (máx. 500 caracteres)"
                         maxlength="500"></textarea>
                     <div class="comment-char-count"><span id="charCount">0</span>/500</div>
                     <div class="comment-error" id="commentError"></div>
                 </div>
-                <button class="comment-send-btn" id="commentSendBtn" onclick="postAnimeComment()">
+                <button class="comment-send-btn" id="commentSendBtn" onclick="postAnimeComment()" title="Enviar">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </div>
@@ -654,17 +567,19 @@
 
        </div><!-- /.player-main -->
 
-       <!-- Lista lateral de episodios (estilo animeflv.ar) -->
+       <!-- Lista de episodios -->
        <aside class="ep-sidebar">
             <div class="ep-sidebar-head">
-                <span><i class="fas fa-list-ol"></i> Lista de episodios</span>
-                <span class="ep-sidebar-count" id="epSidebarCount"></span>
+                <span><i class="fas fa-list-ol"></i> Episodios <span class="ep-sidebar-count" id="epSidebarCount"></span></span>
+                <button type="button" class="ep-sort" id="epSortBtn" onclick="toggleEpisodeOrder()" title="Cambiar el orden">
+                    <i class="fas fa-sort"></i><span id="epSortLabel">Recientes</span>
+                </button>
             </div>
             <div class="ep-sidebar-list" id="episodesList">
-                <div class="loading" style="padding:16px 14px">Cargando episodios...</div>
+                <div class="loading" style="padding:16px 14px">Cargando episodios…</div>
             </div>
             <div class="ep-jump">
-                <input type="number" id="epJumpInput" placeholder="Ir al episodio…" min="1">
+                <input type="number" id="epJumpInput" placeholder="Ir al episodio…" min="1" inputmode="numeric">
                 <button onclick="jumpToEpisode()">Ir</button>
             </div>
        </aside>
@@ -681,17 +596,34 @@
         </p>
     </footer>
 
-    <script src="../assets/js/auth.js?v=2"></script>
-    <script src="../assets/js/mi-lista.js?v=4"></script>
-    <script src="../assets/js/anime-logic.js?v=7"></script>
+    <script src="../assets/js/auth.js?v=3"></script>
+    <script src="../assets/js/sync-merge.js?v=1"></script>
+    <script src="../assets/js/mi-lista.js?v=5"></script>
+    <script src="../assets/js/player-kit.js?v=1"></script>
+    <script src="../assets/js/anime-logic.js?v=8"></script>
     <script src="../assets/js/native-sources.js?v=1"></script>
     <script>
+        const _qs = new URLSearchParams(window.location.search);
+        const _animeTitle = _qs.get('title') || _qs.get('id') || '';
+
         // ── Volver a la ficha del anime ───────────────────────────
         function goBackToDetail() {
-            const p = new URLSearchParams(window.location.search);
-            const t = p.get('title') || p.get('id');
-            window.location.href = t ? `anime.html?title=${encodeURIComponent(t)}&id=${encodeURIComponent(p.get('id') || t)}` : 'index.html';
+            const t = _qs.get('title') || _qs.get('id');
+            window.location.href = t ? `anime.html?title=${encodeURIComponent(t)}&id=${encodeURIComponent(_qs.get('id') || t)}` : 'index.html';
         }
+        if (_animeTitle) {
+            document.getElementById('watchAnimeName').textContent = _animeTitle;
+            document.title = `${_animeTitle} - AniNova`;
+        }
+
+        // ── Reproductor: carga, herramientas y atajos ─────────────
+        PlayerKit.attach({
+            wrapper: '#videoWrapper',
+            iframe: '#videoPlayer',
+            serverList: '#serverList',
+            onPrev: () => { const b = document.getElementById('prevEpBtn'); if (!b.disabled) b.click(); },
+            onNext: () => { const b = document.getElementById('nextEpBtn'); if (!b.disabled) b.click(); },
+        });
 
         // ── Comments API ──────────────────────────────────────────
         const VERCEL_PROJECT_ANIME = 'pagina-ver-anime';
@@ -699,36 +631,37 @@
             ? 'http://localhost:3000/api'
             : `https://${VERCEL_PROJECT_ANIME}.vercel.app/api`;
 
-        // ── Language tab state ────────────────────────────────────
+        // ── Idioma y servidores ───────────────────────────────────
         let _allServers = [];
         let _activeLang = null;
-
-        // Override anime-logic's updateServerButtons to add language tabs
-        const _originalUpdateServerButtons = window.updateServerButtons;
         let _lastApiEp = null;
+
+        // Sustituye el render de anime-logic.js: pestañas de idioma + servidor
+        // preferido. Devuelve true porque ya elige y carga un servidor.
         window.updateServerButtons = function(servers) {
             _allServers = servers;
             _lastApiEp = currentEpisodeNumber;
-            const latServers = servers.filter(s => s.lang === 'lat');
-            const subServers = servers.filter(s => s.lang === 'sub');
-            const tabLat = document.getElementById('tabLat');
-            const tabSub = document.getElementById('tabSub');
+            const hasLat = servers.some(s => s.lang === 'lat');
+            const hasSub = servers.some(s => s.lang === 'sub');
+            document.getElementById('tabLat').hidden = !hasLat;
+            document.getElementById('tabSub').hidden = !hasSub;
+            document.getElementById('langSeg').hidden = !(hasLat || hasSub);
 
-            if (latServers.length > 0 || subServers.length > 0) {
-                if (latServers.length > 0) { tabLat.classList.add('visible'); }
-                if (subServers.length > 0) { tabSub.classList.add('visible'); }
-                // Default: Latino if available, else Sub
-                const defaultLang = latServers.length > 0 ? 'lat' : 'sub';
-                switchLang(defaultLang);
+            if (hasLat || hasSub) {
+                // Idioma: el último elegido si existe; si no, Latino y luego Sub
+                let pref = null;
+                try { pref = localStorage.getItem('anv_lang'); } catch { }
+                const lang = (pref === 'lat' && hasLat) || (pref === 'sub' && hasSub) ? pref : (hasLat ? 'lat' : 'sub');
+                switchLang(lang, true);
             } else {
-                tabLat.classList.remove('visible');
-                tabSub.classList.remove('visible');
                 _renderServerBtns(servers);
             }
+            return true;
         };
 
-        function switchLang(lang) {
+        function switchLang(lang, auto) {
             _activeLang = lang;
+            if (!auto) { try { localStorage.setItem('anv_lang', lang); } catch { } }
             document.getElementById('tabLat').classList.toggle('active', lang === 'lat');
             document.getElementById('tabSub').classList.toggle('active', lang === 'sub');
             const filtered = _allServers.filter(s => s.lang === lang || (!s.lang && !_allServers.some(x => x.lang)));
@@ -736,13 +669,13 @@
         }
 
         function _renderServerBtns(servers) {
-            const list = document.querySelector('.server-list');
+            const list = document.getElementById('serverList');
             list.innerHTML = '';
             if (servers.length === 0) {
-                list.innerHTML = '<span style="color:var(--text3);font-size:0.85rem">Sin servidores para este idioma</span>';
+                list.innerHTML = '<span class="loading" style="padding:8px 0">Sin servidores para este idioma</span>';
                 return;
             }
-            // Servidor preferido: el último que elegiste a mano (como hace JKAnime).
+            // Servidor preferido: el último que elegiste a mano.
             // "Voe 2" y "VOE" cuentan como el mismo servidor.
             const baseName = n => String(n).replace(/\s+\d+$/, '').toLowerCase();
             let fav = null;
@@ -752,27 +685,32 @@
             servers.forEach((s, i) => {
                 const btn = document.createElement('button');
                 btn.className = 'server-btn' + (i === start ? ' active' : '');
-                btn.textContent = s.name;
+                btn.dataset.name = s.name;
+                btn.innerHTML = `<span class="pk-num">${i + 1}</span>${escHtml(s.name)}`;
                 if (s.source) btn.title = 'Fuente: ' + s.source;
                 btn.onclick = () => {
-                    document.querySelectorAll('.server-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
                     try { localStorage.setItem('anv_fav_server', baseName(s.name)); } catch { }
                     changeServer(s.name, s.url);
                 };
                 list.appendChild(btn);
             });
-            if (servers.length > 0) changeServer(servers[start].name, servers[start].url);
+            changeServer(servers[start].name, servers[start].url);
+            // En móvil la fila se desliza: dejar visible el servidor activo
+            const active = list.querySelector('.server-btn.active');
+            if (active) list.scrollLeft = Math.max(0, active.offsetLeft - list.clientWidth / 2 + active.offsetWidth / 2);
         }
 
         // ── MARCADOR: por dónde dejaste el episodio ───────────────
-        // Los reproductores son iframes de otras webs y no nos dicen el
-        // minuto real, así que el marcador CUENTA el tiempo que llevas con
-        // el episodio en marcha: arranca cuando tocas el vídeo, se detiene
-        // si cambias de pestaña y se puede pausar/ajustar a mano. Se guarda
-        // por episodio (y en tu cuenta si has iniciado sesión).
+        // Los reproductores son iframes de otras webs y la página no puede
+        // leer su vídeo. En la app Android el escudo (adblock/shield.js) va
+        // dentro del reproductor y nos manda el minuto REAL y si está en
+        // pausa; solo entonces se muestra y se guarda el marcador, y al
+        // volver al episodio se salta solo a donde lo dejaste. En el
+        // navegador no hay forma fiable de saberlo, así que no se cuenta
+        // nada: solo se enseña el minuto guardado desde la app (cuenta).
         const Marker = (() => {
-            let key = '', ep = null, secs = 0, running = false, lastSave = 0;
+            let key = '', ep = null, secs = 0, dur = 0, saved = 0;
+            let live = false, playing = false, lastSave = 0, resumed = false;
             const $ = id => document.getElementById(id);
             const fmt = t => {
                 t = Math.max(0, Math.round(t));
@@ -780,33 +718,58 @@
                 return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
             };
             function paint() {
-                $('markTime').textContent = fmt(secs);
-                $('markToggle').textContent = running ? 'Pausar' : (secs > 0 ? 'Seguir' : 'Iniciar');
-                $('markState').textContent = running ? 'contando…' : (secs > 0 ? 'en pausa' : 'toca el vídeo para empezar');
+                $('markBar').classList.toggle('visible', live && ep != null);
+                $('markTime').textContent = fmt(secs) + (dur ? ' / ' + fmt(dur) : '');
+                $('markState').textContent = playing ? 'se guarda solo' : (secs > 0 ? 'en pausa · guardado' : 'dale al play');
+            }
+            function chip(t) {
+                const c = document.querySelector(`.ep-row[data-ep="${ep}"] .ep-row-mark`);
+                if (c) c.textContent = t >= 30 ? fmt(t) : '';
             }
             function persist(force) {
                 if (ep == null) return;
                 if (!force && Date.now() - lastSave < 5000) return;
                 lastSave = Date.now();
-                MiLista.setMark(key, ep, secs);
-                const chip = document.querySelector(`.ep-row[data-ep="${ep}"] .ep-row-mark`);
-                if (chip) chip.textContent = secs >= 30 ? fmt(secs) : '';
+                // Visto casi entero: no hace falta recordar el minuto
+                const t = (dur && dur - secs < 90) ? 0 : secs;
+                MiLista.setMark(key, ep, t);
+                chip(t);
+                if (force) MiLista.flushMarks();
             }
-            setInterval(() => {
-                if (!running || document.visibilityState !== 'visible') return;
-                secs++;
+            function seek(t) {
+                const f = $('videoPlayer');
+                try { f.contentWindow.postMessage({ __anv: 'seek', t }, '*'); } catch (e) { }
+            }
+            function resumeBox() {
+                const box = $('markResume');
+                if (saved < 30) { box.classList.remove('visible'); return; }
+                box.innerHTML = resumed
+                    ? `<i class="fas fa-bookmark"></i> Seguimos en el minuto <b>${fmt(saved)}</b>, donde lo dejaste. `
+                        + `<a href="#" onclick="Marker.reset();return false" style="color:var(--accent2)">Empezar de cero</a>`
+                    : `<i class="fas fa-bookmark"></i> Lo dejaste en el minuto <b>${fmt(saved)}</b>. `
+                        + (live ? `<a href="#" onclick="Marker.jump();return false" style="color:var(--accent2)">Ir ahí</a> · ` : '')
+                        + `<a href="#" onclick="Marker.reset();return false" style="color:var(--accent2)">Olvidar</a>`;
+                box.classList.add('visible');
+            }
+            window.addEventListener('message', e => {
+                const m = e.data;
+                if (!m || m.__anv !== 'video' || ep == null || typeof m.t !== 'number' || !isFinite(m.t)) return;
+                live = true;
+                dur = m.d || 0;
+                // Primera vez que arranca: saltar a donde lo dejaste
+                if (!resumed && saved >= 30 && !m.paused && m.t < 60 && saved < dur - 90) {
+                    resumed = true;
+                    seek(saved);
+                    resumeBox();
+                    if (window.PlayerKit) PlayerKit.toast('Seguimos en ' + fmt(saved));
+                    return;
+                }
+                const was = playing;
+                secs = m.t; playing = !m.paused;
                 paint();
-                persist(false);
-            }, 1000);
-            // Tocar el vídeo (el foco entra en el iframe) = empezar a contar
-            window.addEventListener('blur', () => {
-                setTimeout(() => {
-                    if (document.activeElement && document.activeElement.id === 'videoPlayer' && !running && ep != null) {
-                        running = true; paint();
-                    }
-                }, 0);
+                persist(was && !playing);
             });
-            const leave = () => { persist(true); MiLista.flushMarks(); };
+            const leave = () => persist(true);
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
             window.addEventListener('pagehide', leave);
 
@@ -814,63 +777,76 @@
                 fmt,
                 /** Cambia de episodio: guarda el anterior y carga el marcador del nuevo. */
                 open(animeKey, episode) {
-                    if (ep != null) persist(true);
-                    key = animeKey; ep = episode; running = false;
-                    secs = MiLista.getMark(key, ep);
-                    $('markBar').classList.add('visible');
-                    const box = $('markResume');
-                    if (secs >= 30) {
-                        box.innerHTML = `<i class="fas fa-bookmark"></i> Dejaste este episodio en el minuto <b>${fmt(secs)}</b>. `
-                            + `Adelanta el vídeo hasta ahí y el marcador seguirá contando desde ese punto. `
-                            + `<a href="#" onclick="Marker.reset();return false" style="color:var(--accent2)">Empezar de cero</a>`;
-                        box.classList.add('visible');
-                    } else {
-                        box.classList.remove('visible');
-                    }
+                    if (ep != null && live) persist(true);
+                    key = animeKey; ep = episode;
+                    saved = secs = MiLista.getMark(key, ep);
+                    dur = 0; playing = false; resumed = false;
+                    resumeBox();
                     paint();
                 },
-                toggle() { running = !running; paint(); persist(true); },
-                nudge(d) { secs = Math.max(0, secs + d); paint(); persist(true); },
-                reset() { secs = 0; running = false; $('markResume').classList.remove('visible'); paint(); persist(true); },
+                jump() { resumed = true; seek(saved); resumeBox(); },
+                reset() {
+                    saved = 0;
+                    if (resumed) seek(0);
+                    secs = 0; MiLista.setMark(key, ep, 0); MiLista.flushMarks(); chip(0);
+                    $('markResume').classList.remove('visible'); paint();
+                },
             };
         })();
         window.Marker = Marker;
 
-        // ── LISTA LATERAL DE EPISODIOS (estilo animeflv.ar) ───────
+        // ── LISTA DE EPISODIOS ────────────────────────────────────
         let _sidebarEpisodes = [];
+        let _epOrder = 'desc';
+        try { _epOrder = localStorage.getItem('anv_ep_order') === 'asc' ? 'asc' : 'desc'; } catch { }
+
+        function toggleEpisodeOrder() {
+            _epOrder = _epOrder === 'asc' ? 'desc' : 'asc';
+            try { localStorage.setItem('anv_ep_order', _epOrder); } catch { }
+            window.renderEpisodes(_sidebarEpisodes);
+        }
 
         // Reemplaza el render de cuadrícula de anime-logic.js por la lista lateral
         window.renderEpisodes = function(episodes) {
             _sidebarEpisodes = episodes;
             const list = document.getElementById('episodesList');
             const info = window.currentAnimeInfo || {};
-            const animeName = info.title || new URLSearchParams(location.search).get('title') || '';
+            const animeName = escHtml(info.title || _animeTitle);
             const thumb = info.image || '';
-            const latest = episodes[0] && episodes[0].number;
-            document.getElementById('epSidebarCount').textContent = `${episodes.length} eps`;
+            const latest = Math.max(...episodes.map(e => e.number));
+            document.getElementById('epSidebarCount').textContent = `· ${episodes.length}`;
+            document.getElementById('epSortLabel').textContent = _epOrder === 'asc' ? 'Del primero' : 'Recientes';
             const jump = document.getElementById('epJumpInput');
             if (jump && latest) jump.max = latest;
 
+            const ordered = [...episodes].sort((a, b) => _epOrder === 'asc' ? a.number - b.number : b.number - a.number);
             list.innerHTML = '';
             const frag = document.createDocumentFragment();
-            const listKey = MiLista.keyOf(new URLSearchParams(location.search).get('title') || '');
-            episodes.forEach(ep => {
+            const listKey = MiLista.keyOf(_animeTitle);
+            ordered.forEach(ep => {
                 const row = document.createElement('div');
                 row.className = 'ep-row' + (MiLista.isWatched(listKey, ep.number) ? ' seen' : '');
                 row.dataset.ep = ep.number;
+                row.tabIndex = 0;
+                row.setAttribute('role', 'button');
                 row.onclick = () => fetchVideoLinks(ep.number);
+                row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fetchVideoLinks(ep.number); } };
+                const mark = MiLista.getMark(listKey, ep.number);
                 row.innerHTML = `
                     <div class="ep-row-thumb">
-                        ${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : ''}
+                        ${thumb ? `<img src="${escHtml(thumb)}" alt="" loading="lazy" decoding="async">` : ''}
+                        <span class="thumb-num">EP ${ep.number}</span>
                         <div class="thumb-play"><i class="fas fa-play"></i></div>
                     </div>
                     <div class="ep-row-info">
                         <div class="ep-row-num">Episodio ${ep.number}</div>
-                        <div class="ep-row-name">${animeName} · Sub Español</div>
+                        <div class="ep-row-name">${animeName}</div>
                     </div>
-                    ${ep.number === latest ? '<span class="ep-row-badge">Nuevo</span>' : ''}
-                    <span class="ep-row-mark" title="Lo dejaste aquí">${(m => m >= 30 ? Marker.fmt(m) : '')(MiLista.getMark(listKey, ep.number))}</span>
-                    <span class="seen-check" title="Visto"><i class="fas fa-check-circle"></i></span>`;
+                    <div class="ep-row-side">
+                        ${ep.number === latest ? '<span class="ep-row-badge">Nuevo</span>' : ''}
+                        <span class="ep-row-mark" title="Lo dejaste aquí">${mark >= 30 ? Marker.fmt(mark) : ''}</span>
+                        <span class="seen-check" title="Visto"><i class="fas fa-check-circle"></i></span>
+                    </div>`;
                 frag.appendChild(row);
             });
             list.appendChild(frag);
@@ -887,9 +863,8 @@
                 row.classList.toggle('active', is);
                 if (is) activeRow = row;
             });
-            if (activeRow) {
-                activeRow.scrollIntoView({ block: 'center', behavior: 'auto' });
-            }
+            // Centrar la fila DENTRO de la lista (sin mover la página entera)
+            if (activeRow) list.scrollTop = activeRow.offsetTop - list.clientHeight / 2 + activeRow.offsetHeight / 2;
         }
 
         // Cada cambio de episodio: resalta la fila, marca VISTO y guarda historial
@@ -898,9 +873,7 @@
             window._pendingActiveEp = n;
             markActiveEpisode(n);
             try {
-                const p = new URLSearchParams(location.search);
-                const t = p.get('title') || p.get('id') || '';
-                const key = MiLista.keyOf(t);
+                const key = MiLista.keyOf(_animeTitle);
                 Marker.open(key, n);
                 MiLista.markWatched(key, n);
                 const row = document.querySelector(`.ep-row[data-ep="${n}"]`);
@@ -908,11 +881,15 @@
                 const info = window.currentAnimeInfo || {};
                 MiLista.pushHistory({
                     key,
-                    title: info.title || t,
+                    title: info.title || _animeTitle,
                     image: info.image || '',
                     label: `Episodio ${n}`,
-                    url: `ver.html?id=${encodeURIComponent(p.get('id') || t)}&title=${encodeURIComponent(t)}&ep=${n}`,
+                    url: `ver.html?id=${encodeURIComponent(_qs.get('id') || _animeTitle)}&title=${encodeURIComponent(_animeTitle)}&ep=${n}`,
                 });
+                // La URL refleja el episodio (recargar o compartir abre este)
+                const u = new URL(location.href);
+                u.searchParams.set('ep', n);
+                history.replaceState(null, '', u);
             } catch { /* localStorage no disponible */ }
             const done = _origFetchVideoLinks(n);
             addDeviceServers(n, done);
@@ -941,20 +918,24 @@
         }
 
         function jumpToEpisode() {
-            const val = parseInt(document.getElementById('epJumpInput').value, 10);
+            const input = document.getElementById('epJumpInput');
+            const val = parseInt(input.value, 10);
             if (!val) return;
             if (_sidebarEpisodes.some(e => e.number === val)) {
                 fetchVideoLinks(val);
+                input.value = '';
+                input.blur();
+            } else {
+                PlayerKit.toast(`El episodio ${val} no está disponible`);
             }
         }
         document.getElementById('epJumpInput').addEventListener('keydown', e => {
             if (e.key === 'Enter') jumpToEpisode();
         });
 
-        // ── Comments ──────────────────────────────────────────────
+        // ── Comentarios ───────────────────────────────────────────
         function getAnimeContentId() {
-            const params = new URLSearchParams(window.location.search);
-            const anime = params.get('anime') || params.get('id') || 'unknown';
+            const anime = _qs.get('anime') || _qs.get('id') || 'unknown';
             return 'anime_' + anime.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
         }
         const animeContentId = getAnimeContentId();
@@ -974,20 +955,19 @@
                 const countEl = document.getElementById('commentCount');
                 if (data.success && data.comments && data.comments.length > 0) {
                     countEl.textContent = data.comments.length;
-                    list.innerHTML = '';
                     const me = (window.Auth && Auth.user()) ? Auth.user().username.toLowerCase() : null;
-                    [...data.comments].reverse().forEach(c => {
+                    list.innerHTML = [...data.comments].reverse().map(c => {
                         const mine = me && c.userId === me;
-                        list.innerHTML += `
+                        return `
                             <div class="comment-item">
                                 <div class="comment-header">
                                     <span class="comment-author">${escHtml(c.name || 'Anónimo')}</span>
-                                    <span class="comment-time">${tAgo(c.timestamp)}</span>
-                                    ${mine ? `<button title="Eliminar" onclick="deleteAnimeComment('${c.id}')" style="margin-left:auto;background:none;border:none;color:#777;cursor:pointer;font-size:.8rem"><i class="fas fa-trash"></i></button>` : ''}
+                                    <span class="comment-time" style="margin-left:${mine ? '0' : 'auto'}">${tAgo(c.timestamp)}</span>
+                                    ${mine ? `<button title="Eliminar" onclick="deleteAnimeComment('${escHtml(c.id)}')" style="margin-left:auto;background:none;border:none;color:#777;cursor:pointer;font-size:.8rem"><i class="fas fa-trash"></i></button>` : ''}
                                 </div>
                                 <p class="comment-text">${escHtml(c.text)}</p>
                             </div>`;
-                    });
+                    }).join('');
                 } else {
                     countEl.textContent = '0';
                     list.innerHTML = '<div class="comment-empty">Sé el primero en comentar 💬</div>';
@@ -1040,9 +1020,7 @@
         }
 
         function escHtml(t) {
-            const d = document.createElement('div');
-            d.textContent = t;
-            return d.innerHTML;
+            return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
         function tAgo(ts) {
             const d = Date.now() - new Date(ts).getTime(), m = Math.floor(d / 60000);

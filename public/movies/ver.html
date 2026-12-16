@@ -5,24 +5,79 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reproduciendo - AniNova Movies</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css?v=6">
     <link rel="stylesheet" href="../assets/css/movies-theme.css?v=6">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/player.css?v=1">
     <style>
-        /* ArtPlayer custom theme */
-        .artplayer-app { border-radius: 12px; overflow: hidden; background: #000; }
+        :root { --pk-on-accent: #fff; --pk-bg2: #120d1c; --pk-bg3: #1a1426; --pk-border: #2a2138; }
+        .watch-page { padding-top: 22px; padding-bottom: 50px; }
+        body.pk-theater .watch-page { max-width: 1680px; }
+        body.pk-theater .watch-page > :not(.pk-video) { max-width: 1200px; margin-left: auto; margin-right: auto; }
+        body.pk-theater .pk-video {
+            width: min(100%, calc((100vh - 120px) * 16 / 9));
+            width: min(100%, calc((100svh - 120px) * 16 / 9));
+        }
+
+        /* ArtPlayer (enlaces directos .mp4/.m3u8) */
+        .pk-art { display: none; background: #000; }
         .art-bottom .art-progress .art-control-progress .art-control-progress-played { background: #9333ea !important; }
-        .art-bottom .art-progress .art-control-progress .art-control-progress-played::after { background: #c084fc !important; box-shadow: 0 0 8px #c084fc; }
-        .art-bottom .art-controls .art-control-volume .art-volume-panel .art-volume-slider .art-volume-handle { background: #9333ea !important; }
         .art-setting { background: rgba(15, 10, 26, 0.95) !important; border: 1px solid rgba(147,51,234,0.3) !important; border-radius: 10px !important; }
-        .art-setting .art-setting-item:hover { background: rgba(147,51,234,0.2) !important; }
         .art-notice .art-notice-inner { background: rgba(147,51,234,0.85) !important; border-radius: 6px !important; }
-        #artPlayerContainer { width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; display: none; }
-        .player-mode-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-left: 10px; }
-        .player-mode-indicator.native { background: rgba(147,51,234,0.2); color: #c084fc; }
-        .player-mode-indicator.embed { background: rgba(255,255,255,0.1); color: #888; }
+
+        /* Cabecera del título */
+        .watch-head { min-width: 0; }
+        .watch-crumb {
+            display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+            color: var(--neon-purple); font-size: 0.85rem; font-weight: 600;
+        }
+        .watch-crumb:hover { color: #fff; }
+        .watch-crumb i { font-size: 0.75rem; }
+        .watch-title { font-size: 1.45rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.3px; margin-top: 4px; }
+        .watch-sub { color: var(--text-gray); font-size: 0.88rem; margin-top: 2px; }
+
+        /* Temporada / episodio */
+        .ep-picker {
+            display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+            margin-top: 20px; padding: 14px; border-radius: 12px;
+            background: var(--pk-bg2); border: 1px solid var(--pk-border);
+        }
+        .ep-picker[hidden] { display: none; }
+        .ep-picker label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #8b8598; margin-bottom: 6px; }
+        .ep-picker select {
+            background: var(--pk-bg3); color: #fff; border: 1px solid var(--pk-border); border-radius: 10px;
+            padding: 9px 34px 9px 12px; font-family: inherit; font-size: 0.9rem; cursor: pointer; min-width: 150px;
+            appearance: none; -webkit-appearance: none;
+            background-image: linear-gradient(45deg, transparent 50%, #9b8fb0 50%), linear-gradient(135deg, #9b8fb0 50%, transparent 50%);
+            background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%;
+            background-size: 5px 5px; background-repeat: no-repeat;
+        }
+        .ep-picker select:focus { outline: none; border-color: var(--primary-color); }
+        .ep-picker .ep-info { flex: 1; min-width: 220px; }
+        .ep-picker .ep-info p:first-child { font-weight: 600; }
+        .ep-picker .ep-info p:last-child { font-size: 0.85rem; color: #9b95a8; line-height: 1.45; }
+
+        .player-info-panel { margin-top: 26px; }
+        .comments-section { margin-top: 26px; }
+
+        @media (max-width: 768px) {
+            .watch-page { padding-top: 0; padding-left: 14px; padding-right: 14px; }
+            body .pk-video { width: calc(100% + 28px) !important; margin: 0 -14px; position: sticky; top: 0; z-index: 60; }
+            body[data-page="movies-player"] header { position: relative; }
+            .watch-title { font-size: 1.15rem; }
+            .pk-bar > .pk-bar-group { width: 100%; }
+            .pk-bar > .pk-bar-group .pk-btn { flex: 1; }
+            .ep-picker select { min-width: 0; width: 100%; }
+            .ep-picker > div:not(.ep-info) { flex: 1; }
+        }
+        @media (max-width: 950px) and (max-height: 480px) and (orientation: landscape) {
+            body .pk-video { position: relative; width: min(100%, calc(100vh * 16 / 9)) !important; margin: 0 auto; }
+        }
     </style>
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=1">
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=2">
     <script src="../assets/js/app-shell.js?v=1" defer></script>
 </head>
 
@@ -31,8 +86,7 @@
         <div class="container header-content">
             <div class="logo">
                 <a href="../index.html">
-                    <h1>Ani<span class="highlight">Nova</span> <small style="color: var(--neon-purple);">Movies</small>
-                    </h1>
+                    <h1>Ani<span class="highlight">Nova</span> <small style="color: var(--neon-purple);">Movies</small></h1>
                 </a>
             </div>
             <nav>
@@ -47,84 +101,72 @@
         </div>
     </header>
 
-    <main id="playerContent" class="container section">
-        <button class="back-btn" onclick="window.location.href='index.html'">
-            <i class="fas fa-arrow-left"></i> Volver
-        </button>
-
-        <div class="video-container">
-            <h3 id="activeTitle" style="text-align: center; margin-bottom: 15px; color: var(--neon-purple);"></h3>
-            <div class="video-wrapper" style="position: relative;">
-                <!-- ArtPlayer container (for direct .mp4/.m3u8 URLs) -->
-                <div id="artPlayerContainer"></div>
-                <!-- Iframe fallback (for embed URLs) -->
-                <iframe id="videoPlayer" src="" frameborder="0" allowfullscreen
-                    allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>
-                <div id="placeholderMessage" class="placeholder-message">
-                    <i class="fas fa-film"></i>
-                    <h3>Selecciona un Servidor</h3>
-                    <p>Cargando...</p>
-                </div>
-                <!-- Loading overlay when changing servers -->
-                <div id="loadingOverlay" class="player-loading-overlay" style="display: none;">
-                    <div class="loader-ring"></div>
-                    <p>Cambiando servidor...</p>
-                </div>
+    <main id="playerContent" class="container watch-page">
+        <!-- Vídeo -->
+        <div class="pk-video" id="videoWrapper">
+            <div id="artPlayerContainer" class="pk-art"></div>
+            <iframe id="videoPlayer" src="" style="display:none" allowfullscreen
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin"></iframe>
+            <div id="placeholderMessage" class="placeholder-message">
+                <i class="fas fa-film"></i>
+                <h3>Preparando el reproductor</h3>
+                <p>Buscando servidores…</p>
             </div>
         </div>
 
-        <!-- TOGGLE DE IDIOMA -->
-        <div id="langToggle" style="
-            display: flex; gap: 10px; margin-bottom: 15px; padding: 12px 15px;
-            background: rgba(147, 51, 234, 0.08); border: 1px solid rgba(147, 51, 234, 0.3);
-            border-radius: 10px; align-items: center; flex-wrap: wrap;
-        ">
-            <span style="font-weight: 600; color: #c084fc; margin-right: 8px;">
-                <i class="fas fa-language"></i> Idioma:
-            </span>
-            <button id="langBtnOriginal" class="server-btn active" onclick="switchLang('en')"
-                style="background: var(--primary-color); border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; color: white; font-weight: 600; transition: all 0.3s;">
-                🔊 Original (Sub Español)
-            </button>
-            <button id="langBtnEs" class="server-btn" onclick="switchLang('es')"
-                style="background: #333; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; color: white; font-weight: 600; transition: all 0.3s;">
-                🔊 Español (Doblado)
-            </button>
-            <span id="langNote" style="font-size: 0.8rem; color: #888; margin-left: auto;">
-                La disponibilidad del español depende de cada película
-            </span>
+        <!-- Título + episodio anterior/siguiente -->
+        <div class="pk-bar">
+            <div class="watch-head">
+                <a class="watch-crumb" id="backLink" href="index.html"><i class="fas fa-arrow-left"></i><span>Volver a la ficha</span></a>
+                <h1 class="watch-title" id="activeTitle">Cargando…</h1>
+                <p class="watch-sub" id="activeSub" hidden></p>
+            </div>
+            <div class="pk-bar-group" id="epNav" hidden>
+                <button class="pk-btn" id="prevEpBtn" onclick="goEpisode(-1)" title="Episodio anterior (P)"><i class="fas fa-chevron-left"></i> Anterior</button>
+                <button class="pk-btn pk-primary" id="nextEpBtn" onclick="goEpisode(1)" title="Episodio siguiente (N)">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
         </div>
 
-        <div class="server-controls">
-            <span><i class="fas fa-server"></i> Servidores:</span>
+        <!-- Idioma + servidores -->
+        <div class="pk-servers">
+            <div class="pk-servers-head">
+                <div class="pk-seg" id="langToggle">
+                    <button id="langBtnEs" onclick="switchLang('es')"><span class="pk-dot" style="background:#f59e0b"></span> Español</button>
+                    <button id="langBtnOriginal" onclick="switchLang('en')"><span class="pk-dot" style="background:#60a5fa"></span> Original</button>
+                </div>
+                <div class="pk-bar-group">
+                    <button class="pk-tool" data-pk="reload" title="Recargar el reproductor (R)"><i class="fas fa-rotate-right"></i><span>Recargar</span></button>
+                    <button class="pk-tool" data-pk="next-server" title="Probar el siguiente servidor (S)"><i class="fas fa-shuffle"></i><span>Otro servidor</span></button>
+                    <button class="pk-tool" onclick="document.getElementById('castModal').classList.add('active')" title="Ver en la TV"><i class="fab fa-chromecast"></i><span>Ver en la TV</span></button>
+                    <button class="pk-tool pk-desktop" data-pk="theater" title="Modo cine (T)" aria-pressed="false"><i class="fas fa-tv"></i><span>Modo cine</span></button>
+                    <button class="pk-tool" data-pk="fullscreen" title="Pantalla completa (F)"><i class="fas fa-expand"></i></button>
+                </div>
+            </div>
             <div class="server-list" id="serverList">
-                <button class="server-btn">Cargando...</button>
+                <div class="loading">Obteniendo servidores…</div>
+            </div>
+            <p class="pk-hint" id="langNote">
+                La disponibilidad del español depende de cada título.
+            </p>
+        </div>
+
+        <!-- Series: temporada y episodio -->
+        <div id="episodeSelector" class="ep-picker" hidden>
+            <div>
+                <label for="seasonSelect">Temporada</label>
+                <select id="seasonSelect" onchange="onSeasonChange()"></select>
+            </div>
+            <div>
+                <label for="episodeSelect">Episodio</label>
+                <select id="episodeSelect" onchange="onEpisodeChange()"></select>
+            </div>
+            <div class="ep-info" id="episodeInfo">
+                <p id="episodeName"></p>
+                <p id="episodeOverview"></p>
             </div>
         </div>
 
-        <!-- For TV shows: Season/Episode selector -->
-        <div id="episodeSelector"
-            style="display: none; margin-top: 15px; padding: 15px; background: rgba(31,31,31,0.8); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-            <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-                <div>
-                    <label
-                        style="font-size: 0.85rem; color: #999; margin-bottom: 4px; display: block;">Temporada</label>
-                    <select id="seasonSelect" onchange="onSeasonChange()"
-                        style="background: #1a1a1a; color: white; border: 1px solid #444; border-radius: 8px; padding: 8px 15px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; cursor: pointer;"></select>
-                </div>
-                <div>
-                    <label style="font-size: 0.85rem; color: #999; margin-bottom: 4px; display: block;">Episodio</label>
-                    <select id="episodeSelect" onchange="onEpisodeChange()"
-                        style="background: #1a1a1a; color: white; border: 1px solid #444; border-radius: 8px; padding: 8px 15px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; cursor: pointer;"></select>
-                </div>
-                <div id="episodeInfo" style="flex: 1; min-width: 200px;">
-                    <p id="episodeName" style="font-weight: 600; font-size: 1rem; margin-bottom: 2px;"></p>
-                    <p id="episodeOverview" style="font-size: 0.85rem; color: #999; line-height: 1.4;"></p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Info Panel -->
+        <!-- Ficha -->
         <div id="infoPanel" class="player-info-panel" style="display: none;">
             <div class="info-poster" id="infoPoster"></div>
             <div class="info-details">
@@ -135,17 +177,17 @@
             </div>
         </div>
 
-        <!-- Comments Section -->
+        <!-- Comentarios -->
         <div class="comments-section" id="commentsSection">
             <h3><i class="fas fa-comments"></i> Comentarios <span class="comment-count" id="commentCount">0</span></h3>
             <div class="comment-input-area">
-                <div style="flex: 1;">
-                    <textarea id="commentInput" placeholder="Escribe tu comentario anónimo... (máx. 500 caracteres)"
+                <div style="flex: 1; min-width: 0;">
+                    <textarea id="commentInput" placeholder="Escribe un comentario… (máx. 500 caracteres)"
                         maxlength="500"></textarea>
                     <div class="comment-char-count"><span id="charCount">0</span>/500</div>
                     <div class="comment-error" id="commentError" style="display: none;"></div>
                 </div>
-                <button class="comment-send-btn" id="commentSendBtn" onclick="postComment()">
+                <button class="comment-send-btn" id="commentSendBtn" onclick="postComment()" title="Enviar">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </div>
@@ -155,20 +197,22 @@
         </div>
     </main>
 
-    <footer style="background:#1A1A2E; color:#999; padding:25px; text-align:center; font-size:0.85em;">
+    <footer style="background:#120d1c; color:#8b8598; padding:25px; text-align:center; font-size:0.85em;">
         <p><strong>Aviso importante</strong><br>
             Sitio 100% sin fines de lucro · Proyecto personal y hobby · Uso privado entre amigos<br>
             No alojamos archivos · Enlaces de terceros · Sin publicidad ni monetización<br>
             © 2025 - 2026 AniNova – Todos los derechos de las obras pertenecen a sus legítimos propietarios.</p>
     </footer>
 
-    <!-- ArtPlayer + HLS.js -->
-    <script src="https://cdn.jsdelivr.net/npm/artplayer@5.1.7/dist/artplayer.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
-    <script src="../assets/js/auth.js?v=2"></script>
+    <!-- ArtPlayer + HLS.js (solo para enlaces directos) -->
+    <script src="https://cdn.jsdelivr.net/npm/artplayer@5.1.7/dist/artplayer.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js" defer></script>
+    <script src="../assets/js/auth.js?v=3"></script>
+    <script src="../assets/js/sync-merge.js?v=1"></script>
+    <script src="../assets/js/mi-lista.js?v=5"></script>
+    <script src="../assets/js/player-kit.js?v=1"></script>
 
     <script>
-        // ⚡ Migrado a Vercel Serverless
         const MOVIES_BACKEND_URL = (location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
             ? 'http://localhost:3000/api'
             : 'https://pagina-ver-anime.vercel.app/api';
@@ -178,161 +222,159 @@
         const params = new URLSearchParams(window.location.search);
         const tmdbId = params.get('id');
         const title = params.get('title');
-        const type = params.get('type'); // 'movie' or 'tv'
-        let currentLang = 'en';
+        const type = params.get('type') === 'tv' ? 'tv' : 'movie';
+        let currentLang = null;
         // Deep-link desde la ficha (detalle.html): ?season=&episode=&lang=
         let currentSeason = parseInt(params.get('season'), 10) || 1;
         let currentEpisode = parseInt(params.get('episode'), 10) || 1;
         let seriesData = null;
-        let contentId = `${type}_${tmdbId}`; // For comments
+        let posterPath = '';
+        let contentId = `${type}_${tmdbId}`; // para los comentarios
+        let serversRequest = 0;
+
+        PlayerKit.attach({
+            wrapper: '#videoWrapper',
+            iframe: '#videoPlayer',
+            serverList: '#serverList',
+            onPrev: () => type === 'tv' && goEpisode(-1),
+            onNext: () => type === 'tv' && goEpisode(1),
+        });
 
         // ================================================================
         // INIT
         // ================================================================
-
         if (!tmdbId || !title) {
-            document.getElementById('activeTitle').textContent = 'Error: Contenido no encontrado';
-            document.getElementById('placeholderMessage').querySelector('p').textContent = 'Selecciona una película o serie desde la página principal.';
-            document.getElementById('serverList').innerHTML = '<p style="color: #ff4444; padding: 10px;">No se pudo cargar. <a href="index.html" style="color: var(--neon-purple);">Volver</a></p>';
-            document.getElementById('langToggle').style.display = 'none';
+            document.getElementById('activeTitle').textContent = 'Contenido no encontrado';
+            document.getElementById('placeholderMessage').querySelector('p').textContent = 'Elige una película o serie desde la página principal.';
+            document.getElementById('serverList').innerHTML = '<div class="loading">No se pudo cargar. <a href="index.html" style="color: var(--neon-purple);">Volver</a></div>';
+            document.getElementById('langToggle').hidden = true;
         } else {
             document.getElementById('activeTitle').textContent = title;
             document.title = `${title} - AniNova Movies`;
-            if (type === 'tv') contentId = `${type}_${tmdbId}_s${currentSeason}e${currentEpisode}`;
-            loadContentInfo();
-            // ESPAÑOL por defecto: los servidores priorizados para doblaje
-            // cargan primero salvo que se pida el original con ?lang=en
-            if (params.get('lang') === 'en') {
-                loadServers('en');
-            } else {
-                switchLang('es');
+            document.getElementById('backLink').href = `detalle.html?id=${encodeURIComponent(tmdbId)}&type=${type}`;
+            if (type === 'tv') {
+                contentId = `${type}_${tmdbId}_s${currentSeason}e${currentEpisode}`;
+                document.getElementById('epNav').hidden = false;
+                updateEpisodeHeading();
             }
+            loadContentInfo();
+            // ESPAÑOL por defecto salvo que se pida el original con ?lang=en
+            switchLang(params.get('lang') === 'en' ? 'en' : 'es');
             loadComments();
         }
 
-        // ================================================================
-        // LANGUAGE TOGGLE
-        // ================================================================
+        function updateEpisodeHeading(epName) {
+            if (type !== 'tv') return;
+            const sub = document.getElementById('activeSub');
+            sub.hidden = false;
+            sub.textContent = `Temporada ${currentSeason} · Episodio ${currentEpisode}${epName ? ` — ${epName}` : ''}`;
+            const u = new URL(location.href);
+            u.searchParams.set('season', currentSeason);
+            u.searchParams.set('episode', currentEpisode);
+            history.replaceState(null, '', u);
+            updateEpNavButtons();
+        }
 
-        function switchLang(lang) {
-            if (lang === currentLang) return;
-            currentLang = lang;
-            const btnOrig = document.getElementById('langBtnOriginal');
-            const btnEs = document.getElementById('langBtnEs');
-            if (lang === 'es') {
-                btnEs.style.background = 'var(--primary-color)';
-                btnEs.classList.add('active');
-                btnOrig.style.background = '#333';
-                btnOrig.classList.remove('active');
-            } else {
-                btnOrig.style.background = 'var(--primary-color)';
-                btnOrig.classList.add('active');
-                btnEs.style.background = '#333';
-                btnEs.classList.remove('active');
-            }
-            loadServers(lang);
-
-            // Nota honesta: en series el doblaje va en el selector interno del player
-            const note = document.getElementById('langNote');
-            if (note) {
-                note.textContent = (lang === 'es' && type === 'tv')
-                    ? 'Si el audio sale en inglés, abre el menú de audio/servidores DENTRO del reproductor y elige Latino/Español.'
-                    : 'La disponibilidad del español depende de cada título';
-            }
+        function saveHistory() {
+            if (!window.MiLista) return;
+            try {
+                const q = new URLSearchParams({ id: tmdbId, title, type });
+                if (type === 'tv') { q.set('season', currentSeason); q.set('episode', currentEpisode); }
+                MiLista.pushHistory({
+                    key: `tmdb-${type}-${tmdbId}`,
+                    title,
+                    image: posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : '',
+                    label: type === 'tv' ? `T${currentSeason} · E${currentEpisode}` : 'Película',
+                    url: `../movies/ver.html?${q.toString()}`,
+                    kind: type === 'tv' ? 'serie' : 'movie',
+                });
+            } catch { }
         }
 
         // ================================================================
-        // LOAD SERVERS
+        // IDIOMA
         // ================================================================
+        function switchLang(lang) {
+            if (lang === currentLang) return;
+            currentLang = lang;
+            document.getElementById('langBtnEs').classList.toggle('active', lang === 'es');
+            document.getElementById('langBtnOriginal').classList.toggle('active', lang === 'en');
+            loadServers(lang);
+            const note = document.getElementById('langNote');
+            note.textContent = (lang === 'es' && type === 'tv')
+                ? 'Si el audio sale en inglés, abre el menú de audio o servidores DENTRO del reproductor y elige Latino/Español.'
+                : (lang === 'es' ? 'La disponibilidad del español depende de cada título. Si no está, prueba «Original» (con subtítulos).'
+                    : 'Audio original; los subtítulos en español se eligen dentro del reproductor.');
+        }
 
-        async function loadServers(lang = 'en') {
+        // ================================================================
+        // SERVIDORES
+        // ================================================================
+        async function loadServers(lang = 'es') {
             const serverList = document.getElementById('serverList');
-            serverList.innerHTML = '<div class="loading">Obteniendo servidores...</div>';
+            serverList.innerHTML = '<div class="loading">Obteniendo servidores…</div>';
+            const req = ++serversRequest;
 
             try {
-                let endpoint;
-                if (type === 'tv') {
-                    endpoint = `/series/servers?id=${tmdbId}&season=${currentSeason}&episode=${currentEpisode}&lang=${lang}`;
-                } else {
-                    endpoint = `/movies/servers?id=${tmdbId}&lang=${lang}`;
-                }
-
+                const endpoint = type === 'tv'
+                    ? `/series/servers?id=${tmdbId}&season=${currentSeason}&episode=${currentEpisode}&lang=${lang}`
+                    : `/movies/servers?id=${tmdbId}&lang=${lang}`;
                 const response = await fetch(`${MOVIES_BACKEND_URL}${endpoint}`);
                 const data = await response.json();
+                if (req !== serversRequest) return; // se pidió otra cosa mientras tanto
 
                 if (data.success && data.servers.length > 0) {
                     serverList.innerHTML = '';
                     data.servers.forEach((server, idx) => {
                         const btn = document.createElement('button');
                         btn.className = 'server-btn';
-                        btn.textContent = server.name;
+                        btn.dataset.name = server.name;
+                        btn.innerHTML = `<span class="pk-num">${idx + 1}</span>${escapeHtml(server.name)}`;
                         btn.onclick = () => changeServer(server.name, server.url);
-                        if (idx === 0) {
-                            setTimeout(() => btn.click(), 300);
-                        }
                         serverList.appendChild(btn);
                     });
+                    changeServer(data.servers[0].name, data.servers[0].url);
+                    saveHistory();
                 } else {
-                    serverList.innerHTML = '<p>No hay servidores disponibles para este idioma.</p>';
+                    serverList.innerHTML = '<div class="loading">No hay servidores para este idioma.</div>';
                 }
             } catch (error) {
+                if (req !== serversRequest) return;
                 console.error('Error loading servers:', error);
-                serverList.innerHTML = '<p style="color: #ff4444;">Error al cargar servidores. <a href="index.html" style="color: var(--neon-purple);">Volver</a></p>';
+                serverList.innerHTML = '<div class="loading" style="color:#ff6b6b">Error al cargar servidores. Recarga la página.</div>';
             }
         }
 
-        // ================================================================
-        // CHANGE SERVER (with loading overlay)
-        // ================================================================
-
-        /**
-         * Smart server switch: uses ArtPlayer for direct video URLs (.mp4/.m3u8),
-         * falls back to iframe for embed URLs.
-         */
+        /** Enlaces directos (.mp4/.m3u8) con ArtPlayer; el resto, en iframe. */
         function changeServer(name, url) {
             const iframe = document.getElementById('videoPlayer');
             const artContainer = document.getElementById('artPlayerContainer');
-            const placeholder = document.getElementById('placeholderMessage');
-            const overlay = document.getElementById('loadingOverlay');
-
-            overlay.style.display = 'flex';
-            placeholder.style.display = 'none';
+            document.getElementById('placeholderMessage').style.display = 'none';
 
             const isDirectVideo = /\.(mp4|m3u8|webm)(\?.*)?$/i.test(url);
-
-            if (isDirectVideo) {
-                // Use ArtPlayer for native playback
+            if (isDirectVideo && window.Artplayer) {
                 iframe.style.display = 'none';
+                iframe.src = 'about:blank';
                 artContainer.style.display = 'block';
                 initArtPlayer(url);
-                setTimeout(() => { overlay.style.display = 'none'; }, 800);
+                PlayerKit.hideLoading();
             } else {
-                // Use iframe for embed URLs
                 if (artPlayerInstance) { artPlayerInstance.destroy(); artPlayerInstance = null; }
                 artContainer.style.display = 'none';
-                iframe.style.display = 'block';
-                iframe.src = url;
-                iframe.onload = () => { setTimeout(() => { overlay.style.display = 'none'; }, 500); };
-                setTimeout(() => { overlay.style.display = 'none'; }, 5000);
+                PlayerKit.load(url, name);
             }
 
-            // Highlight active server
             document.querySelectorAll('#serverList .server-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.textContent === name);
+                btn.classList.toggle('active', btn.dataset.name === name);
             });
         }
 
-        /**
-         * Initialize ArtPlayer with HLS support, speed controls, and custom theme.
-         */
         function initArtPlayer(url) {
             if (artPlayerInstance) { artPlayerInstance.destroy(); artPlayerInstance = null; }
-
             const isHLS = /\.m3u8(\?.*)?$/i.test(url);
-
             const options = {
                 container: '#artPlayerContainer',
-                url: url,
+                url,
                 autoplay: true,
                 pip: true,
                 autoSize: false,
@@ -343,219 +385,168 @@
                 aspectRatio: true,
                 setting: true,
                 hotkey: true,
-                screenshot: true,
                 theme: '#9333ea',
                 volume: 0.8,
                 lang: 'es',
-                controls: [
-                    {
-                        name: 'next-episode',
-                        position: 'right',
-                        html: '<i class="fas fa-forward-step" style="font-size:16px"></i>',
-                        tooltip: 'Siguiente Episodio',
-                        click: function () {
-                            if (type === 'tv') {
-                                const nextEp = currentEpisode + 1;
-                                const epSelect = document.getElementById('episodeSelect');
-                                if (epSelect && nextEp <= epSelect.options.length) {
-                                    currentEpisode = nextEp;
-                                    epSelect.value = nextEp;
-                                    onEpisodeChange();
-                                }
-                            }
-                        },
-                    },
-                ],
-                settings: [
-                    {
-                        html: 'Velocidad',
-                        tooltip: 'Velocidad de reproducción',
-                        selector: [
-                            { html: '0.5x', value: 0.5 },
-                            { html: '0.75x', value: 0.75 },
-                            { html: 'Normal', value: 1, default: true },
-                            { html: '1.25x', value: 1.25 },
-                            { html: '1.5x', value: 1.5 },
-                            { html: '2x', value: 2 },
-                            { html: '3x', value: 3 },
-                        ],
-                        onSelect: function (item) {
-                            if (artPlayerInstance) artPlayerInstance.playbackRate = item.value;
-                            return item.html;
-                        },
-                    },
-                ],
             };
-
-            // HLS support
-            if (isHLS && Hls.isSupported()) {
+            if (isHLS && window.Hls && Hls.isSupported()) {
                 options.customType = {
-                    m3u8: function (video, url) {
+                    m3u8(video, src) {
                         const hls = new Hls();
-                        hls.loadSource(url);
+                        hls.loadSource(src);
                         hls.attachMedia(video);
-                        // Quality selector from HLS levels
-                        hls.on(Hls.Events.MANIFEST_PARSED, function (_, data) {
+                        hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
                             if (data.levels.length > 1 && artPlayerInstance) {
-                                const qualities = data.levels.map((level, i) => ({
-                                    html: `${level.height}p`,
-                                    value: i,
-                                    default: i === data.levels.length - 1,
-                                }));
                                 artPlayerInstance.setting.add({
                                     html: 'Calidad',
-                                    tooltip: 'Calidad de video',
-                                    selector: qualities,
-                                    onSelect: function (item) {
-                                        hls.currentLevel = item.value;
-                                        return item.html;
-                                    },
+                                    selector: data.levels.map((l, i) => ({ html: `${l.height}p`, value: i, default: i === data.levels.length - 1 })),
+                                    onSelect(item) { hls.currentLevel = item.value; return item.html; },
                                 });
                             }
                         });
                     },
                 };
             }
-
             artPlayerInstance = new Artplayer(options);
         }
 
         // ================================================================
-        // LOAD CONTENT INFO (Movie/Series detail from TMDB)
+        // FICHA (TMDB)
         // ================================================================
-
         async function loadContentInfo() {
             const panel = document.getElementById('infoPanel');
             try {
-                let endpoint;
-                if (type === 'tv') {
-                    endpoint = `/series/details?id=${tmdbId}`;
-                } else {
-                    endpoint = `/movies/details?id=${tmdbId}`;
-                }
-
+                const endpoint = type === 'tv' ? `/series/details?id=${tmdbId}` : `/movies/details?id=${tmdbId}`;
                 const response = await fetch(`${MOVIES_BACKEND_URL}${endpoint}`);
                 const data = await response.json();
+                if (!(data.success && data.data)) return;
+                const d = data.data;
+                panel.style.display = 'flex';
+                posterPath = d.poster_path || '';
 
-                if (data.success && data.data) {
-                    const d = data.data;
-                    panel.style.display = 'flex';
-
-                    // Poster
-                    const posterEl = document.getElementById('infoPoster');
-                    if (d.poster_path) {
-                        posterEl.innerHTML = `<img src="https://image.tmdb.org/t/p/w500${d.poster_path}" alt="${d.title || d.name}" loading="lazy">`;
-                    }
-
-                    // Title
-                    document.getElementById('infoTitle').textContent = d.title || d.name;
-
-                    // Meta badges
-                    const meta = document.getElementById('infoMeta');
-                    meta.innerHTML = '';
-                    if (d.vote_average) meta.innerHTML += `<span class="info-badge rating">⭐ ${d.vote_average.toFixed(1)}</span>`;
-                    if (d.release_date) meta.innerHTML += `<span class="info-badge">${d.release_date.substring(0, 4)}</span>`;
-                    if (d.first_air_date) meta.innerHTML += `<span class="info-badge">${d.first_air_date.substring(0, 4)}</span>`;
-                    if (d.runtime) meta.innerHTML += `<span class="info-badge">${d.runtime} min</span>`;
-                    if (d.number_of_seasons) meta.innerHTML += `<span class="info-badge">${d.number_of_seasons} temporada${d.number_of_seasons > 1 ? 's' : ''}</span>`;
-                    if (d.status) {
-                        const statusMap = { 'Returning Series': 'En emisión', 'Ended': 'Finalizada', 'Released': 'Estrenada' };
-                        meta.innerHTML += `<span class="info-badge">${statusMap[d.status] || d.status}</span>`;
-                    }
-
-                    // Description
-                    document.getElementById('infoDescription').textContent = d.overview || 'Sin descripción disponible.';
-
-                    // Genres
-                    const genres = document.getElementById('infoGenres');
-                    genres.innerHTML = '';
-                    if (d.genres) {
-                        d.genres.forEach(g => {
-                            genres.innerHTML += `<span>${g.name}</span>`;
-                        });
-                    }
-
-                    // If TV show: setup season/episode selector
-                    if (type === 'tv' && d.number_of_seasons) {
-                        seriesData = d;
-                        setupEpisodeSelector(d);
-                    }
+                if (d.poster_path) {
+                    document.getElementById('infoPoster').innerHTML = `<img src="https://image.tmdb.org/t/p/w500${d.poster_path}" alt="" loading="lazy">`;
                 }
+                document.getElementById('infoTitle').textContent = d.title || d.name;
+
+                const badges = [];
+                if (d.vote_average) badges.push(`<span class="info-badge rating">★ ${d.vote_average.toFixed(1)}</span>`);
+                const year = (d.release_date || d.first_air_date || '').substring(0, 4);
+                if (year) badges.push(`<span class="info-badge">${year}</span>`);
+                if (d.runtime) badges.push(`<span class="info-badge">${d.runtime} min</span>`);
+                if (d.number_of_seasons) badges.push(`<span class="info-badge">${d.number_of_seasons} temporada${d.number_of_seasons > 1 ? 's' : ''}</span>`);
+                if (d.status) {
+                    const statusMap = { 'Returning Series': 'En emisión', 'Ended': 'Finalizada', 'Released': 'Estrenada', 'Canceled': 'Cancelada' };
+                    badges.push(`<span class="info-badge">${escapeHtml(statusMap[d.status] || d.status)}</span>`);
+                }
+                document.getElementById('infoMeta').innerHTML = badges.join('');
+                document.getElementById('infoDescription').textContent = d.overview || 'Sin descripción disponible.';
+                document.getElementById('infoGenres').innerHTML = (d.genres || []).map(g => `<span>${escapeHtml(g.name)}</span>`).join('');
+
+                if (type === 'tv' && d.number_of_seasons) {
+                    seriesData = d;
+                    setupEpisodeSelector(d);
+                }
+                saveHistory();
             } catch (err) {
                 console.error('Error loading content info:', err);
             }
         }
 
         // ================================================================
-        // TV SHOW: Season/Episode Selector
+        // SERIES: temporada / episodio
         // ================================================================
+        function seasonList() {
+            return seriesData && seriesData.seasons ? seriesData.seasons.filter(s => s.season_number > 0) : [];
+        }
+        function episodeCount(season) {
+            const s = seasonList().find(x => x.season_number === season);
+            return s ? s.episode_count : 0;
+        }
 
         function setupEpisodeSelector(d) {
             const container = document.getElementById('episodeSelector');
             const seasonSelect = document.getElementById('seasonSelect');
-            container.style.display = 'block';
-
-            // Fill seasons
-            seasonSelect.innerHTML = '';
-            for (let i = 1; i <= d.number_of_seasons; i++) {
-                const opt = document.createElement('option');
-                opt.value = i;
-                opt.textContent = `Temporada ${i}`;
-                seasonSelect.appendChild(opt);
-            }
+            container.hidden = false;
+            const seasons = seasonList();
+            seasonSelect.innerHTML = (seasons.length ? seasons.map(s => s.season_number) : Array.from({ length: d.number_of_seasons }, (_, i) => i + 1))
+                .map(n => `<option value="${n}">Temporada ${n}</option>`).join('');
             seasonSelect.value = currentSeason;
-
-            // Fill initial episodes
-            fillEpisodes(d.seasons);
+            fillEpisodes();
         }
 
-        function fillEpisodes(seasons) {
+        function fillEpisodes() {
             const episodeSelect = document.getElementById('episodeSelect');
-            episodeSelect.innerHTML = '';
-
-            const seasonInfo = seasons ? seasons.find(s => s.season_number === currentSeason) : null;
-            const epCount = seasonInfo ? seasonInfo.episode_count : 12;
-
-            for (let i = 1; i <= epCount; i++) {
-                const opt = document.createElement('option');
-                opt.value = i;
-                opt.textContent = `Episodio ${i}`;
-                episodeSelect.appendChild(opt);
-            }
+            const epCount = episodeCount(currentSeason) || 12;
+            episodeSelect.innerHTML = Array.from({ length: epCount }, (_, i) => `<option value="${i + 1}">Episodio ${i + 1}</option>`).join('');
             episodeSelect.value = currentEpisode;
-
-            // Load episode info
             loadEpisodeInfo();
+            updateEpNavButtons();
+        }
+
+        function updateEpNavButtons() {
+            if (type !== 'tv') return;
+            const prev = document.getElementById('prevEpBtn'), next = document.getElementById('nextEpBtn');
+            const seasons = seasonList().map(s => s.season_number);
+            const lastSeason = seasons.length ? Math.max(...seasons) : currentSeason;
+            const count = episodeCount(currentSeason);
+            prev.disabled = currentSeason <= (seasons.length ? Math.min(...seasons) : 1) && currentEpisode <= 1;
+            next.disabled = !!seriesData && currentSeason >= lastSeason && count > 0 && currentEpisode >= count;
+        }
+
+        /** Episodio anterior/siguiente, saltando de temporada si hace falta. */
+        function goEpisode(delta) {
+            let s = currentSeason, e = currentEpisode + delta;
+            const count = episodeCount(s);
+            if (e < 1) {
+                if (s <= 1) return;
+                s -= 1;
+                e = episodeCount(s) || 1;
+            } else if (count && e > count) {
+                if (!episodeCount(s + 1)) return;
+                s += 1;
+                e = 1;
+            }
+            currentSeason = s;
+            currentEpisode = e;
+            document.getElementById('seasonSelect').value = s;
+            fillEpisodes();
+            episodeChanged();
+            PlayerKit.toast(`T${s} · Episodio ${e}`);
+        }
+
+        function episodeChanged() {
+            updateEpisodeHeading();
+            loadServers(currentLang);
+            contentId = `${type}_${tmdbId}_s${currentSeason}e${currentEpisode}`;
+            loadComments();
         }
 
         function onSeasonChange() {
-            currentSeason = parseInt(document.getElementById('seasonSelect').value);
+            currentSeason = parseInt(document.getElementById('seasonSelect').value, 10);
             currentEpisode = 1;
-            if (seriesData) fillEpisodes(seriesData.seasons);
-            loadServers(currentLang);
-            contentId = `${type}_${tmdbId}_s${currentSeason}e${currentEpisode}`;
-            loadComments();
+            fillEpisodes();
+            episodeChanged();
         }
 
         function onEpisodeChange() {
-            currentEpisode = parseInt(document.getElementById('episodeSelect').value);
-            loadServers(currentLang);
+            currentEpisode = parseInt(document.getElementById('episodeSelect').value, 10);
             loadEpisodeInfo();
-            contentId = `${type}_${tmdbId}_s${currentSeason}e${currentEpisode}`;
-            loadComments();
+            episodeChanged();
         }
 
         async function loadEpisodeInfo() {
             if (type !== 'tv') return;
+            const s = currentSeason, e = currentEpisode;
             try {
-                const response = await fetch(`${MOVIES_BACKEND_URL}/series/episode?id=${tmdbId}&season=${currentSeason}&episode=${currentEpisode}`);
+                const response = await fetch(`${MOVIES_BACKEND_URL}/series/episode?id=${tmdbId}&season=${s}&episode=${e}`);
                 const data = await response.json();
+                if (s !== currentSeason || e !== currentEpisode) return;
                 if (data.success && data.data) {
                     const ep = data.data;
-                    document.getElementById('episodeName').textContent = ep.name || `Episodio ${currentEpisode}`;
+                    document.getElementById('episodeName').textContent = ep.name || `Episodio ${e}`;
                     document.getElementById('episodeOverview').textContent = ep.overview || '';
-                    // Update title
-                    document.getElementById('activeTitle').textContent = `${title} — T${currentSeason}:E${currentEpisode} "${ep.name || ''}"`;
+                    updateEpisodeHeading(ep.name);
                 }
             } catch (err) {
                 console.error('Error loading episode info:', err);
@@ -563,9 +554,8 @@
         }
 
         // ================================================================
-        // ANONYMOUS COMMENTS
+        // COMENTARIOS
         // ================================================================
-
         document.getElementById('commentInput').addEventListener('input', function () {
             document.getElementById('charCount').textContent = this.value.length;
         });
@@ -579,22 +569,19 @@
 
                 if (data.success && data.comments.length > 0) {
                     countEl.textContent = data.comments.length;
-                    list.innerHTML = '';
                     const me = (window.Auth && Auth.user()) ? Auth.user().username.toLowerCase() : null;
-                    // Show newest first
-                    data.comments.reverse().forEach(c => {
+                    list.innerHTML = data.comments.slice().reverse().map(c => {
                         const mine = me && c.userId === me;
-                        list.innerHTML += `
+                        return `
                             <div class="comment-item">
                                 <div class="comment-header">
                                     <span class="comment-author">${escapeHtml(c.name)}</span>
                                     <span class="comment-time">${timeAgo(c.timestamp)}</span>
-                                    ${mine ? `<button title="Eliminar" onclick="deleteComment('${c.id}')" style="margin-left:auto;background:none;border:none;color:#888;cursor:pointer;font-size:.8rem"><i class="fas fa-trash"></i></button>` : ''}
+                                    ${mine ? `<button title="Eliminar" onclick="deleteComment('${escapeHtml(c.id)}')" style="margin-left:auto;background:none;border:none;color:#888;cursor:pointer;font-size:.8rem"><i class="fas fa-trash"></i></button>` : ''}
                                 </div>
                                 <p class="comment-text">${escapeHtml(c.text)}</p>
-                            </div>
-                        `;
-                    });
+                            </div>`;
+                    }).join('');
                 } else {
                     countEl.textContent = '0';
                     list.innerHTML = '<div class="comment-empty">Sé el primero en comentar 💬</div>';
@@ -609,12 +596,10 @@
             const btn = document.getElementById('commentSendBtn');
             const errorEl = document.getElementById('commentError');
             const text = input.value.trim();
-
             if (!text) return;
 
             btn.disabled = true;
             errorEl.style.display = 'none';
-
             try {
                 const response = await fetch(`${MOVIES_BACKEND_URL}/comments/${contentId}`, {
                     method: 'POST',
@@ -622,7 +607,6 @@
                     body: JSON.stringify({ text })
                 });
                 const data = await response.json();
-
                 if (data.success) {
                     input.value = '';
                     document.getElementById('charCount').textContent = '0';
@@ -635,19 +619,13 @@
                 errorEl.textContent = 'Error de conexión';
                 errorEl.style.display = 'block';
             }
-
             setTimeout(() => { btn.disabled = false; }, 2000);
         }
 
-        // Allow Enter to submit (Shift+Enter for newline)
         document.getElementById('commentInput').addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                postComment();
-            }
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); postComment(); }
         });
 
-        // Borrar comentario propio (solo el autor; el backend lo verifica)
         async function deleteComment(id) {
             if (!confirm('¿Eliminar tu comentario?')) return;
             try {
@@ -661,11 +639,8 @@
             } catch { alert('Error de conexión'); }
         }
 
-        // Helpers
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text == null ? '' : text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
         function timeAgo(timestamp) {
@@ -681,18 +656,12 @@
         }
     </script>
 
-    <!-- Cast to TV FAB + Modal -->
-    <button class="cast-fab" id="castFab" onclick="document.getElementById('castModal').classList.add('active')"
-        title="Transmitir a TV">
-        <i class="fas fa-tv"></i>
-    </button>
-
+    <!-- Ver en la TV: instrucciones -->
     <div class="cast-modal-overlay" id="castModal" onclick="if(event.target===this)this.classList.remove('active')">
         <div class="cast-modal">
             <div class="cast-modal-header">
-                <h3><i class="fas fa-tv"></i> Transmitir a TV</h3>
-                <button class="cast-modal-close"
-                    onclick="document.getElementById('castModal').classList.remove('active')">
+                <h3><i class="fab fa-chromecast"></i> Ver en la TV</h3>
+                <button class="cast-modal-close" onclick="document.getElementById('castModal').classList.remove('active')">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -701,7 +670,7 @@
                 <div class="cast-step-num">1</div>
                 <div class="cast-step-content">
                     <h4>Google Chrome</h4>
-                    <p>Menú <span class="cast-kbd">⋮</span> → <strong>Transmitir</strong> o presiona <span
+                    <p>Menú <span class="cast-kbd">⋮</span> → <strong>Transmitir</strong> o pulsa <span
                             class="cast-kbd">Ctrl</span>+<span class="cast-kbd">Shift</span>+<span
                             class="cast-kbd">U</span></p>
                 </div>
@@ -711,17 +680,15 @@
                 <div class="cast-step-num">2</div>
                 <div class="cast-step-content">
                     <h4>Microsoft Edge</h4>
-                    <p>Menú <span class="cast-kbd">⋯</span> → <strong>Más herramientas</strong> → <strong>Transmitir a
-                            dispositivo</strong></p>
+                    <p>Menú <span class="cast-kbd">⋯</span> → <strong>Más herramientas</strong> → <strong>Transmitir a dispositivo</strong></p>
                 </div>
             </div>
 
             <div class="cast-step">
                 <div class="cast-step-num">3</div>
                 <div class="cast-step-content">
-                    <h4>Selecciona tu dispositivo</h4>
-                    <p>Elige tu <strong>Chromecast</strong>, <strong>Smart TV</strong> o <strong>Android TV</strong> de
-                        la lista</p>
+                    <h4>Elige tu dispositivo</h4>
+                    <p>Tu <strong>Chromecast</strong>, <strong>Smart TV</strong> o <strong>Android TV</strong> de la lista</p>
                 </div>
             </div>
 
@@ -731,8 +698,7 @@
                 <div class="cast-step-num"><i class="fas fa-mobile-alt" style="font-size:0.8rem"></i></div>
                 <div class="cast-step-content">
                     <h4>Desde el móvil</h4>
-                    <p><strong>Android:</strong> Ajustes → Pantalla → Transmitir<br><strong>iPhone:</strong> Centro de
-                        control → Duplicar pantalla</p>
+                    <p><strong>Android:</strong> Ajustes → Pantalla → Transmitir<br><strong>iPhone:</strong> Centro de control → Duplicar pantalla</p>
                 </div>
             </div>
 
@@ -740,14 +706,14 @@
                 <div class="cast-step-num"><i class="fas fa-plug" style="font-size:0.8rem"></i></div>
                 <div class="cast-step-content">
                     <h4>Cable HDMI</h4>
-                    <p>Conecta tu PC/laptop directamente a la TV — cero latencia, máxima calidad</p>
+                    <p>Conecta el ordenador a la TV: cero retraso y máxima calidad</p>
                 </div>
             </div>
 
             <div class="cast-tip">
                 <i class="fas fa-lightbulb"></i>
-                <strong>Consejo:</strong> Elige "Transmitir pestaña" para mejor compatibilidad. Si tienes lag, usa
-                "Transmitir pantalla" o un cable HDMI.
+                <strong>Consejo:</strong> elige «Transmitir pestaña» para mejor compatibilidad. Si va a saltos, usa
+                «Transmitir pantalla» o un cable HDMI.
             </div>
         </div>
     </div>

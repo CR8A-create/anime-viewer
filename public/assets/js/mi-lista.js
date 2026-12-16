@@ -1,11 +1,9 @@
 // ============================================================
 // MI LISTA — favoritos, episodios vistos e historial
 // ------------------------------------------------------------
-// Todo se guarda en localStorage del navegador: gratis, sin
-// backend y sin límites de cuota para este volumen de datos.
-// (Si algún día quieres sincronizar entre dispositivos, estos
-// mismos datos pueden subirse a Firestore — plan gratuito — con
-// el mismo patrón que ya usan los comentarios.)
+// Se guarda en localStorage y, con sesión iniciada, se sincroniza
+// con tu cuenta: el servidor FUSIONA lo de cada dispositivo
+// (reglas en sync-merge.js), así móvil y ordenador ven lo mismo.
 //
 // API global: window.MiLista
 //   toggleFav(item) / isFav(key) / getFavs()
@@ -42,55 +40,58 @@
     }
 
     // ---- SINCRONIZACIÓN CON LA NUBE (si hay sesión) ----
-    const SYNC_KEYS = ['anv_favs', 'anv_watched', 'anv_history', 'anv_manga_prog', 'anv_manga_read', 'anv_lists', 'anv_marks'];
+    // Cada dispositivo sube lo suyo y el SERVIDOR lo fusiona con lo de los
+    // demás (sync-merge.js, mismas reglas aquí y allí): ya no gana "el
+    // último que guarda", así que móvil y ordenador ven el mismo historial.
+    const SYNC_KEYS = (window.SyncMerge && SyncMerge.KEYS) ||
+        ['anv_favs', 'anv_watched', 'anv_history', 'anv_manga_prog', 'anv_manga_read', 'anv_lists', 'anv_lists_at', 'anv_marks', 'anv_del'];
+    const ARRAY_KEYS = ['anv_favs', 'anv_history', 'anv_lists'];
     function fullState() {
         const out = {};
-        SYNC_KEYS.forEach(k => { out[k] = load(k, ['anv_favs', 'anv_history', 'anv_lists'].includes(k) ? [] : {}); });
+        SYNC_KEYS.forEach(k => { out[k] = load(k, ARRAY_KEYS.includes(k) ? [] : (k === 'anv_lists_at' ? 0 : {})); });
         return out;
     }
-    function applyState(cloud) {
-        if (!cloud) return;
+    function applyState(state) {
+        if (!state) return;
         SYNC_KEYS.forEach(k => {
-            if (cloud[k] !== undefined) {
-                try { localStorage.setItem(k, JSON.stringify(cloud[k])); } catch { }
+            if (state[k] !== undefined) {
+                try { localStorage.setItem(k, JSON.stringify(state[k])); } catch { }
             }
         });
     }
-    let syncTimer = null;
+    let syncTimer = null, syncing = null, syncAgain = false;
     function queueSync() {
         if (!logged()) return;
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => { window.Auth.syncPush(fullState()); }, 1200);
+        syncTimer = setTimeout(sync, 1200);
     }
-    /** Fusiona nube+local (unión por key, la nube primero) y sube el resultado. */
-    async function mergeWithCloud() {
-        if (!logged()) return;
-        const cloud = await window.Auth.syncPull();
-        if (cloud) {
-            const local = fullState();
-            const merged = {};
-            // arrays (favs/history): unión por key, primero la nube
-            ['anv_favs', 'anv_history'].forEach(k => {
-                const c = cloud[k] || [], l = local[k] || [];
-                merged[k] = [...c, ...l.filter(e => !c.some(x => x.key === e.key))];
-            });
-            merged['anv_lists'] = (cloud['anv_lists'] && cloud['anv_lists'].length) ? cloud['anv_lists'] : (local['anv_lists'] || []);
-            // objetos (watched/progreso): la nube pisa, lo local rellena
-            ['anv_watched', 'anv_manga_prog', 'anv_manga_read'].forEach(k => {
-                merged[k] = { ...(local[k] || {}), ...(cloud[k] || {}) };
-            });
-            // marcadores: por episodio gana el más reciente
-            merged['anv_marks'] = { ...(cloud['anv_marks'] || {}) };
-            Object.entries(local['anv_marks'] || {}).forEach(([id, m]) => {
-                const c = merged['anv_marks'][id];
-                if (!c || (m.at || 0) > (c.at || 0)) merged['anv_marks'][id] = m;
-            });
-            applyState(merged);
-            window.Auth.syncPush(merged);
-        } else {
-            window.Auth.syncPush(fullState());
-        }
+    /** Sube lo local, recibe la versión fusionada de todos tus dispositivos
+     *  y la guarda aquí. Avisa con el evento "milista:synced". */
+    function sync() {
+        if (!logged()) return Promise.resolve(false);
+        clearTimeout(syncTimer); syncTimer = null;
+        if (syncing) { syncAgain = true; return syncing; }
+        syncing = (async () => {
+            const merged = await window.Auth.syncPush(fullState());
+            if (merged) {
+                // Lo que se haya guardado mientras viajaba la petición se
+                // conserva: se vuelve a fusionar con lo local de ahora.
+                applyState(window.SyncMerge ? SyncMerge.merge(merged, fullState()) : merged);
+                document.dispatchEvent(new CustomEvent('milista:synced'));
+            }
+            return !!merged;
+        })().finally(() => {
+            syncing = null;
+            if (syncAgain) { syncAgain = false; queueSync(); }
+        });
+        return syncing;
     }
+    // Si quedaba algo por subir al salir de la página, mandarlo ya
+    const flushNow = () => { if (syncTimer) sync(); };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
+    /** (compatibilidad) Al iniciar sesión: fusionar este dispositivo con la nube. */
+    function mergeWithCloud() { return sync(); }
 
     // Clave estable a partir de un título ("One Piece" -> "one-piece")
     function keyOf(title) {
@@ -110,6 +111,10 @@
         let favs = getFavs();
         if (favs.some(f => f.key === item.key)) {
             favs = favs.filter(f => f.key !== item.key);
+            // Recordar el borrado para que otro dispositivo no lo resucite
+            const del = load('anv_del', {});
+            del['fav:' + item.key] = Date.now();
+            try { localStorage.setItem('anv_del', JSON.stringify(del)); } catch { }
         } else {
             favs.unshift({ ...item, addedAt: Date.now() });
         }
@@ -153,8 +158,9 @@
     function setMark(animeKey, ep, seconds) {
         const marks = load(K_MARKS, {});
         const id = `${animeKey}|${ep}`;
-        if (seconds == null || seconds < 1) delete marks[id];
-        else marks[id] = { t: Math.round(seconds), at: Date.now() };
+        // "Olvidar" se guarda como 0 con fecha (borrarlo sin más haría que
+        // la copia de otro dispositivo lo resucitara al fusionar)
+        marks[id] = { t: seconds == null || seconds < 1 ? 0 : Math.round(seconds), at: Date.now() };
         const ids = Object.keys(marks);
         if (ids.length > MARKS_MAX) {
             ids.sort((a, b) => (marks[a].at || 0) - (marks[b].at || 0))
@@ -187,20 +193,19 @@
         keyOf, getFavs, isFav, toggleFav, markWatched, isWatched, watchedCount, pushHistory, getHistory,
         setMangaProgress, getMangaProgress, markChapterRead, getReadChapters,
         setMark, getMark, flushMarks,
-        mergeWithCloud, fullState, applyState,
+        mergeWithCloud, sync, fullState, applyState,
     };
 
-    // Al cargar cualquier página con sesión: bajar las listas de la nube
+    // Al abrir cualquier página con sesión: fusionar con la nube
     // (así el historial/favoritos siguen al usuario entre dispositivos).
-    document.addEventListener('DOMContentLoaded', () => {
-        if (!logged()) return;
-        window.Auth.syncPull().then(cloud => { if (cloud) applyState(cloud); });
-    });
+    document.addEventListener('DOMContentLoaded', () => { if (logged()) sync(); });
 
     // ---- SECCIÓN "CONTINUAR VIENDO" EN EL INICIO DE ANIME ----
     // Se inyecta sola si estamos en el index de anime y hay historial.
-    document.addEventListener('DOMContentLoaded', () => {
+    // Se vuelve a pintar cuando llegan los datos de tus otros dispositivos.
+    function renderHomeSections() {
         if (document.body.dataset.page !== 'home') return;
+        document.querySelectorAll('.milista-injected').forEach(el => el.remove());
         const recentSection = document.getElementById('recentGrid') && document.getElementById('recentGrid').closest('section');
         if (!recentSection) return;
 
@@ -238,5 +243,7 @@
             recentSection.parentNode.insertBefore(
                 makeSection('fa-heart', 'Mis Favoritos', favs, false), recentSection);
         }
-    });
+    }
+    document.addEventListener('DOMContentLoaded', renderHomeSections);
+    document.addEventListener('milista:synced', renderHomeSections);
 })();

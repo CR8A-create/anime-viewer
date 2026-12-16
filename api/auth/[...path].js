@@ -10,11 +10,13 @@
 //   POST /api/auth/login     { username, password }
 //   GET  /api/auth/me                      (Bearer token)
 //   GET  /api/auth/sync                    (Bearer token) → listas guardadas
-//   POST /api/auth/sync      { data }      (Bearer token) → guarda listas
+//   POST /api/auth/sync      { data }      (Bearer token) → fusiona y devuelve las listas
 // ============================================================
 const { cors } = require('../_lib/shared');
 const fb = require('../_lib/firebase');
 const auth = require('../_lib/auth');
+// Mismas reglas de fusión que el navegador (un solo archivo para los dos)
+const SyncMerge = require('../../public/assets/js/sync-merge.js');
 
 // Rate limit básico por IP (por instancia caliente)
 const rl = new Map();
@@ -91,8 +93,12 @@ module.exports = async (req, res) => {
                 if (!data || typeof data !== 'object') return res.status(400).json({ success: false, message: 'data requerido' });
                 // Límite de tamaño defensivo (docs de Firestore: máx 1MB)
                 if (JSON.stringify(data).length > 400000) return res.status(413).json({ success: false, message: 'Listas demasiado grandes' });
-                await fb.setSyncData(session.u, data);
-                return res.json({ success: true });
+                // FUSIONAR con lo guardado, nunca sustituir: así un dispositivo
+                // no borra lo que añadió otro (móvil y ordenador ven lo mismo).
+                const stored = await fb.getSyncData(session.u);
+                const merged = SyncMerge.merge(stored, data);
+                await fb.setSyncData(session.u, merged);
+                return res.json({ success: true, data: merged });
             }
         }
 

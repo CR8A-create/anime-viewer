@@ -24,14 +24,26 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
 
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Actividad principal de AniNova.
@@ -40,13 +52,18 @@ import java.util.Set;
  * normal no hace por ti:
  *
  *  1. BLOQUEO DE ANUNCIOS POR DOMINIO: cualquier petición (también las de
- *     dentro de los iframes de los reproductores) a un dominio de
- *     res/raw/adblock_hosts.txt se responde vacía.
- *  2. BLOQUEO DE POP-UPS Y REDIRECCIONES: los reproductores intentan abrir
- *     pestañas nuevas o sacar al usuario de la app al tocar el vídeo. Aquí
- *     toda navegación de la página principal fuera de la app se cancela,
- *     salvo unos pocos sitios de confianza que se abren en el navegador.
- *  3. PANTALLA COMPLETA REAL para el vídeo (apaisado + sin barras).
+ *     dentro de los iframes de los reproductores) a un dominio de la lista
+ *     se responde vacía. Lista de partida: res/raw/adblock_hosts.txt;
+ *     la app descarga la versión publicada (public/adblock/hosts.txt)
+ *     cada 6 horas como mucho, así que se amplía sin recompilar.
+ *  2. ESCUDO DENTRO DE LOS REPRODUCTORES: inyecta public/adblock/shield.js
+ *     al principio de cada iframe (WebViewCompat.addDocumentStartJavaScript):
+ *     anula window.open, cancela enlaces que sacan del reproductor y quita
+ *     las capas invisibles del "primer toque abre un anuncio".
+ *  3. BLOQUEO DE POP-UPS Y REDIRECCIONES: toda navegación de la página
+ *     principal fuera de la app se cancela, salvo unos pocos sitios de
+ *     confianza que se abren en el navegador.
+ *  4. PANTALLA COMPLETA REAL para el vídeo (apaisado + sin barras).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -64,7 +81,14 @@ public class MainActivity extends BridgeActivity {
         "juicyads", "hilltopads", "clickadu", "onclick", "trafficjunky", "pushnotif"
     };
 
-    private final Set<String> blockedHosts = new HashSet<>();
+    /** Web publicada de la que se descargan la lista y el escudo. */
+    private static final String DEFAULT_SITE = "https://aninova.netlify.app";
+    private static final long UPDATE_EVERY_MS = 6L * 60 * 60 * 1000;
+    private static final String REMOTE_HOSTS_FILE = "adblock_hosts_remote.txt";
+    private static final String REMOTE_SHIELD_FILE = "adblock_shield_remote.js";
+
+    /** Se consulta desde hilos de red del WebView: tiene que ser concurrente. */
+    private final Set<String> blockedHosts = ConcurrentHashMap.newKeySet();
     private String appHost = "localhost";
 
     // Estado de la pantalla completa
@@ -94,24 +118,141 @@ public class MainActivity extends BridgeActivity {
 
         bridge.setWebViewClient(new AdBlockWebViewClient(bridge));
         webView.setWebChromeClient(new FullscreenChromeClient(bridge));
+
+        installShield(webView);
+        updateAdblockInBackground();
+    }
+
+    // ------------------------------------------------------------------
+    // Escudo dentro de los reproductores (todas las páginas e iframes)
+    // ------------------------------------------------------------------
+    private void installShield(WebView webView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            Log.w(TAG, "Este WebView no permite scripts de inicio: escudo desactivado (el bloqueo por dominio sigue activo)");
+            return;
+        }
+        String script = readText(new File(getFilesDir(), REMOTE_SHIELD_FILE));
+        if (script == null || !script.contains("__anvShield")) script = readRaw(R.raw.adshield);
+        if (script == null) return;
+        script = script.replace("__APP_HOST__", appHost);
+        try {
+            WebViewCompat.addDocumentStartJavaScript(webView, script, Collections.singleton("*"));
+            Log.i(TAG, "Escudo anti-anuncios instalado");
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo instalar el escudo", e);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Actualización de la lista y del escudo desde la web publicada
+    // ------------------------------------------------------------------
+    private String siteBase() {
+        if (appHost.equals("localhost") || appHost.isEmpty()) return DEFAULT_SITE;
+        return "https://" + appHost;
+    }
+
+    private void updateAdblockInBackground() {
+        final File hostsFile = new File(getFilesDir(), REMOTE_HOSTS_FILE);
+        if (System.currentTimeMillis() - hostsFile.lastModified() < UPDATE_EVERY_MS) return;
+        final String base = siteBase();
+        new Thread(() -> {
+            String hosts = download(base + "/adblock/hosts.txt");
+            if (hosts != null && hosts.contains("doubleclick.net")) {
+                writeText(hostsFile, hosts);
+                int before = blockedHosts.size();
+                addHosts(hosts);
+                Log.i(TAG, "Lista de bloqueo actualizada: +" + (blockedHosts.size() - before) + " dominios");
+            }
+            // El escudo nuevo se usa a partir del siguiente arranque
+            String shield = download(base + "/adblock/shield.js");
+            if (shield != null && shield.contains("__anvShield")) {
+                writeText(new File(getFilesDir(), REMOTE_SHIELD_FILE), shield);
+            }
+        }, "adblock-update").start();
+    }
+
+    private static String download(String url) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            if (conn.getResponseCode() != 200) return null;
+            try (InputStream in = conn.getInputStream()) {
+                return readAll(in, 2 * 1024 * 1024);
+            }
+        } catch (Exception e) {
+            Log.i(TAG, "Sin actualización de " + url + ": " + e.getMessage());
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String readAll(InputStream in, int max) throws java.io.IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            if (out.size() > max) return null;
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private String readRaw(int resId) {
+        try (InputStream in = getResources().openRawResource(resId)) {
+            return readAll(in, 2 * 1024 * 1024);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String readText(File f) {
+        if (!f.exists()) return null;
+        try (InputStream in = new FileInputStream(f)) {
+            return readAll(in, 2 * 1024 * 1024);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void writeText(File f, String text) {
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo guardar " + f.getName(), e);
+        }
     }
 
     // ------------------------------------------------------------------
     // Lista de bloqueo
     // ------------------------------------------------------------------
     private void loadBlocklist() {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                getResources().openRawResource(R.raw.adblock_hosts), StandardCharsets.UTF_8))) {
+        String bundled = readRaw(R.raw.adblock_hosts);
+        if (bundled != null) addHosts(bundled);
+        else Log.w(TAG, "No se pudo leer la lista de bloqueo");
+        // La última lista descargada de la web (si la hay)
+        String remote = readText(new File(getFilesDir(), REMOTE_HOSTS_FILE));
+        if (remote != null) addHosts(remote);
+        Log.i(TAG, "Bloqueador: " + blockedHosts.size() + " dominios cargados");
+    }
+
+    private void addHosts(String text) {
+        try (BufferedReader reader = new BufferedReader(new java.io.StringReader(text))) {
             String line;
             while ((line = reader.readLine()) != null) {
+                int hash = line.indexOf('#');
+                if (hash >= 0) line = line.substring(0, hash);
                 line = line.trim().toLowerCase(Locale.ROOT);
-                if (line.isEmpty() || line.startsWith("#")) continue;
+                // Admite también el formato "0.0.0.0 dominio" de las listas hosts
+                int space = line.lastIndexOf(' ');
+                if (space >= 0) line = line.substring(space + 1);
+                if (line.isEmpty() || !line.contains(".") || line.equals(appHost)) continue;
                 blockedHosts.add(line);
             }
-        } catch (Exception e) {
-            Log.w(TAG, "No se pudo leer la lista de bloqueo", e);
-        }
-        Log.i(TAG, "Bloqueador: " + blockedHosts.size() + " dominios cargados");
+        } catch (Exception ignored) { }
     }
 
     /** true si el host (o alguno de sus dominios padre) está bloqueado. */

@@ -764,16 +764,40 @@ async function fetchDetailedInfo(title) {
     }
 }
 
+function animeInfoHtml(anime, data) {
+    const esc = escapeForHeader;
+    const d = data || {};
+    const genres = d.genres || (anime.genres ? anime.genres.map(g => g.name) : []);
+    const poster = d.image || '';
+    const chips = [];
+    if (d.status) chips.push(`<span class="hl">${esc(d.status)}</span>`);
+    if (d.rate) chips.push(`<span>★ ${esc(d.rate)}</span>`);
+    if (d.episodes && d.episodes.length) chips.push(`<span>${d.episodes.length} episodios</span>`);
+    genres.forEach(g => chips.push(`<span>${esc(g)}</span>`));
+    const synopsis = d.description || anime.synopsis || '';
+    const ficha = `anime.html?title=${encodeURIComponent(anime.title)}&id=${encodeURIComponent(anime.mal_id || anime.title)}`;
+    return `
+        <div class="info-card">
+            ${poster ? `<a href="${ficha}"><img class="info-poster" src="${esc(poster)}" alt="" loading="lazy"></a>` : ''}
+            <div class="info-body">
+                <h2><a href="${ficha}">${esc(d.title || anime.title)}</a></h2>
+                ${chips.length ? `<div class="info-chips">${chips.join('')}</div>` : ''}
+                ${synopsis ? `<p class="info-synopsis" id="infoSynopsis">${esc(synopsis)}</p>
+                <button class="info-more" id="infoMore" hidden onclick="const p=document.getElementById('infoSynopsis');p.classList.toggle('open');this.textContent=p.classList.contains('open')?'Ver menos':'Leer más'">Leer más</button>` : ''}
+            </div>
+        </div>`;
+}
+
+function showMoreIfClamped() {
+    const p = document.getElementById('infoSynopsis');
+    const b = document.getElementById('infoMore');
+    if (p && b) b.hidden = p.scrollHeight <= p.clientHeight + 2;
+}
+
 async function initializePlayer(anime) {
     console.log('Inicializando player para:', anime.title);
-    let detailsHtml = `
-        <h2>${anime.title}</h2>
-        <p><strong>Géneros:</strong> ${anime.genres ? anime.genres.map(g => g.name).join(', ') : (anime.genres_real ? anime.genres_real.join(', ') : 'N/A')}</p>
-        <p><strong>Episodios:</strong> ${anime.episodes || '?'}</p>
-        <p><strong>Sinopsis:</strong> ${anime.synopsis || ''}</p>
-    `;
     const infoDiv = document.getElementById('animeInfoDetailed');
-    if (infoDiv) infoDiv.innerHTML = detailsHtml;
+    if (infoDiv) infoDiv.innerHTML = animeInfoHtml(anime, null);
 
     const videoPlayer = document.getElementById('videoPlayer');
     const placeholderMessage = document.getElementById('placeholderMessage');
@@ -786,31 +810,17 @@ async function initializePlayer(anime) {
 
     if (videoPlayer) videoPlayer.style.display = 'none';
     if (placeholderMessage) placeholderMessage.style.display = 'flex';
-    if (episodesList) episodesList.innerHTML = '<div class="loading">Cargando...</div>';
-
-    const serverList = document.querySelector('.server-list');
-    if (serverList) serverList.innerHTML = '';
+    if (episodesList) episodesList.innerHTML = '<div class="loading" style="padding:16px 14px">Cargando episodios…</div>';
 
     try {
         const fetchUrl = `${BACKEND_URL}/anime/info?title=${encodeURIComponent(anime.title)}`;
-        console.log('Fetching anime details from backend:', fetchUrl);
         const response = await fetch(fetchUrl);
         const data = await response.json();
 
         if (data.success) {
             // Exponer la info al script de la página (miniaturas de la lista lateral, etc.)
             window.currentAnimeInfo = data;
-
-            if (data.description || data.genres) {
-                detailsHtml = `
-                    <h2>${anime.title}</h2>
-                    <p><strong>Géneros:</strong> ${data.genres ? data.genres.join(', ') : (anime.genres ? anime.genres.map(g => g.name).join(', ') : 'N/A')}</p>
-                    <p><strong>Estado:</strong> ${data.status || 'Desconocido'} &nbsp;|&nbsp; <strong>Calificación:</strong> ${data.rate || 'N/A'}</p> 
-                    <p><strong>Episodios:</strong> ${data.episodes.length}</p>
-                    <p class="synopsis-es"><strong>Sinopsis:</strong> ${data.description || anime.synopsis || 'Sin descripción.'}</p>
-                `;
-                if (infoDiv) infoDiv.innerHTML = detailsHtml;
-            }
+            if (infoDiv) { infoDiv.innerHTML = animeInfoHtml(anime, data); showMoreIfClamped(); }
 
             if (data.episodes.length > 0) {
                 currentSlug = data.slug;
@@ -821,76 +831,83 @@ async function initializePlayer(anime) {
                 const startEp = data.episodes.some(e => e.number === epParam) ? epParam : data.episodes[0].number;
                 fetchVideoLinks(startEp);
             } else {
-                if (episodesList) episodesList.innerHTML = '<p>No se encontraron episodios.</p>';
-                if (placeholderMessage) placeholderMessage.querySelector('p').textContent = 'Lo sentimos, no disponible.';
+                if (episodesList) episodesList.innerHTML = '<div class="loading" style="padding:16px 14px">No se encontraron episodios.</div>';
+                setPlaceholder('No disponible', 'Este anime todavía no tiene episodios en nuestras fuentes.');
             }
-
         } else {
-            if (episodesList) episodesList.innerHTML = '<p>No se encontraron episodios.</p>';
+            if (episodesList) episodesList.innerHTML = '<div class="loading" style="padding:16px 14px">No se encontraron episodios.</div>';
+            setPlaceholder('No encontrado', 'No hemos encontrado este anime en las fuentes. Prueba a buscarlo con otro nombre.');
         }
     } catch (error) {
         console.error('Error fetching episodes:', error);
-        if (episodesList) episodesList.innerHTML = '<p>Error al cargar episodios.</p>';
+        if (episodesList) episodesList.innerHTML = '<div class="loading" style="padding:16px 14px">Error al cargar episodios.</div>';
+        setPlaceholder('Sin conexión', 'No se pudo contactar con el servidor. Revisa tu conexión y recarga.');
     }
 }
+
+function setPlaceholder(title, text) {
+    const ph = document.getElementById('placeholderMessage');
+    if (!ph) return;
+    const h = ph.querySelector('h3'), p = ph.querySelector('p');
+    if (h) h.textContent = title;
+    if (p) p.textContent = text;
+    ph.style.display = 'flex';
+    const v = document.getElementById('videoPlayer');
+    if (v) { v.style.display = 'none'; v.src = 'about:blank'; }
+    if (window.PlayerKit) PlayerKit.hideLoading();
+}
+
+let videoRequestId = 0;
 
 async function fetchVideoLinks(episodeNumber) {
     if (!currentSlug) return;
     currentEpisodeNumber = episodeNumber;
+    const requestId = ++videoRequestId;
 
-    const videoPlayer = document.getElementById('videoPlayer');
-    const placeholderMessage = document.getElementById('placeholderMessage');
     const serverList = document.querySelector('.server-list');
-
-    // Update Nav Buttons
     const prevBtn = document.getElementById('prevEpBtn');
     const nextBtn = document.getElementById('nextEpBtn');
 
     if (prevBtn && nextBtn && currentEpisodesList.length > 0) {
         const currentEp = parseInt(episodeNumber);
-        // Logic for buttons...
         const hasNext = currentEpisodesList.some(e => e.number == (currentEp + 1));
         const hasPrev = currentEpisodesList.some(e => e.number == (currentEp - 1));
-
         nextBtn.disabled = !hasNext;
         prevBtn.disabled = !hasPrev;
-
-        // Custom labels
-        if (hasPrev) {
-            prevBtn.innerHTML = `<i class="fas fa-chevron-left"></i> Ep ${currentEp - 1}`;
-        } else {
-            prevBtn.innerHTML = `<i class="fas fa-chevron-left"></i> Anterior`;
-        }
-
-        if (hasNext) {
-            nextBtn.innerHTML = `Ep ${currentEp + 1} <i class="fas fa-chevron-right"></i>`;
-        } else {
-            nextBtn.innerHTML = `Siguiente <i class="fas fa-chevron-right"></i>`;
-        }
+        prevBtn.innerHTML = `<i class="fas fa-chevron-left"></i> ${hasPrev ? `Ep ${currentEp - 1}` : 'Anterior'}`;
+        nextBtn.innerHTML = `${hasNext ? `Ep ${currentEp + 1}` : 'Siguiente'} <i class="fas fa-chevron-right"></i>`;
 
         const activeTitle = document.getElementById('activeEpisodeTitle');
         if (activeTitle) {
             activeTitle.style.display = 'block';
-            activeTitle.textContent = `Viendo Episodio ${currentEp}`;
+            activeTitle.textContent = `Episodio ${currentEp}`;
         }
     }
 
-    if (serverList) serverList.innerHTML = '<div class="loading">Obteniendo servidores...</div>';
+    if (serverList) serverList.innerHTML = '<div class="loading">Obteniendo servidores…</div>';
+    if (window.PlayerKit) PlayerKit.showLoading('');
+    const ph = document.getElementById('placeholderMessage');
+    if (ph) ph.style.display = 'none';
 
     try {
         const response = await fetch(`${BACKEND_URL}/anime/videos?slug=${encodeURIComponent(currentSlug)}&episode=${episodeNumber}`);
         const data = await response.json();
+        // Si mientras tanto se eligió otro episodio, esta respuesta ya no vale
+        if (requestId !== videoRequestId) return;
 
         if (data.success && data.servers.length > 0) {
-            updateServerButtons(data.servers);
-            changeServer(data.servers[0].name, data.servers[0].url);
+            // La página puede sustituir updateServerButtons; si devuelve true
+            // ya se encargó de elegir y cargar el servidor (idioma/favorito).
+            if (!updateServerButtons(data.servers)) changeServer(data.servers[0].name, data.servers[0].url);
         } else {
-            if (serverList) serverList.innerHTML = '<p>No hay servidores disponibles.</p>';
-            if (placeholderMessage) placeholderMessage.querySelector('p').textContent = 'No hay opciones de video.';
+            if (serverList) serverList.innerHTML = '<div class="loading">No hay servidores para este episodio.</div>';
+            setPlaceholder('Sin servidores', 'Este episodio aún no tiene enlaces. Prueba otro episodio o vuelve más tarde.');
         }
     } catch (error) {
+        if (requestId !== videoRequestId) return;
         console.error('Error fetching video servers:', error);
-        if (serverList) serverList.innerHTML = '<p>Error al cargar servidores.</p>';
+        if (serverList) serverList.innerHTML = '<div class="loading">Error al cargar servidores.</div>';
+        setPlaceholder('Error de conexión', 'No se pudieron obtener los servidores. Recarga la página.');
     }
 }
 
@@ -914,13 +931,15 @@ function changeServer(serverName, url) {
 
     if (placeholderMessage) placeholderMessage.style.display = 'none';
 
-    if (videoPlayer) {
+    if (window.PlayerKit) {
+        PlayerKit.load(url, serverName);
+    } else if (videoPlayer) {
         videoPlayer.style.display = 'block';
         videoPlayer.src = url;
     }
 
     document.querySelectorAll('.server-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.textContent === serverName);
+        btn.classList.toggle('active', (btn.dataset.name || btn.textContent) === serverName);
     });
 }
 

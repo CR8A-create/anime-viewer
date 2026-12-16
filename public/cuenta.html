@@ -136,7 +136,7 @@
         .user-list-head .del:hover { color: var(--danger); }
         .section-note { color: var(--text3); font-size: .8rem; margin-bottom: 16px; line-height: 1.5; }
     </style>
-    <link rel="stylesheet" href="assets/css/mobile.css?v=1">
+    <link rel="stylesheet" href="assets/css/mobile.css?v=2">
     <script src="assets/js/app-shell.js?v=1" defer></script>
 </head>
 <body>
@@ -202,8 +202,9 @@
         </div>
     </div>
 
-    <script src="assets/js/auth.js?v=2"></script>
-    <script src="assets/js/mi-lista.js?v=4"></script>
+    <script src="assets/js/auth.js?v=3"></script>
+    <script src="assets/js/sync-merge.js?v=1"></script>
+    <script src="assets/js/mi-lista.js?v=5"></script>
     <script>
         let mode = 'register';
         let activeTab = 'historial';
@@ -315,7 +316,7 @@
 
         // ---------- listas personalizadas ----------
         function getLists() { try { return JSON.parse(localStorage.getItem('anv_lists')) || []; } catch { return []; } }
-        function saveLists(l) { localStorage.setItem('anv_lists', JSON.stringify(l)); Auth.syncPush(MiLista.fullState()); }
+        function saveLists(l) { localStorage.setItem('anv_lists', JSON.stringify(l)); localStorage.setItem('anv_lists_at', String(Date.now())); MiLista.sync(); }
 
         function renderListas(c) {
             const lists = getLists();
@@ -391,8 +392,7 @@
             document.getElementById('pUser').textContent = u.username;
             document.getElementById('pMeta').textContent = `${u.age} años · tus listas se sincronizan con tu cuenta`;
             // Bajar las listas de la nube antes de pintar
-            const cloud = await Auth.syncPull();
-            if (cloud) MiLista.applyState(cloud);
+            await MiLista.sync();
             renderTab();
         }
 

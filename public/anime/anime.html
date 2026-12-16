@@ -278,13 +278,15 @@
             .poster { width: 170px; }
             .hero-info h2 { font-size: 1.5rem; }
             .meta-row, .genre-chips, .cta-row { justify-content: center; }
+            .cta-row { flex-direction: column; align-self: stretch; gap: 10px; }
+            .cta-row > * { width: 100%; justify-content: center; }
             .synopsis { -webkit-line-clamp: 6; line-clamp: 6; }
             .episodes-grid { grid-template-columns: 1fr 1fr; }
             .ep-card { padding: 10px; gap: 8px; }
             .ep-num { width: 38px; height: 38px; font-size: 0.85rem; }
         }
     </style>
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=1">
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=2">
     <script src="../assets/js/app-shell.js?v=1" defer></script>
 </head>
 <body data-page="anime-detail">
@@ -354,8 +356,9 @@
         </p>
     </footer>
 
-    <script src="../assets/js/auth.js?v=2"></script>
-    <script src="../assets/js/mi-lista.js?v=4"></script>
+    <script src="../assets/js/auth.js?v=3"></script>
+    <script src="../assets/js/sync-merge.js?v=1"></script>
+    <script src="../assets/js/mi-lista.js?v=5"></script>
     <script>
         const VERCEL_PROJECT = 'pagina-ver-anime';
         const BACKEND_URL = (location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1'))

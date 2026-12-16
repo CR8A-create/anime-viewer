@@ -1,0 +1,290 @@
+/* ============================================================
+   PLAYER — estilos comunes de los reproductores (anime y cine/TV)
+   Va con assets/js/player-kit.js. Toma el color de cada sección:
+   anime usa --accent, cine/TV usa --primary-color.
+   ============================================================ */
+:root {
+    --pk-accent: var(--accent, var(--primary-color, #f47521));
+    --pk-on-accent: var(--on-accent, #fff);
+    --pk-bg2: var(--bg2, var(--bg-card, #141519));
+    --pk-bg3: var(--bg3, var(--bg-elevated, #1a1c22));
+    --pk-border: var(--border, var(--border-soft, #23252b));
+    --pk-text: var(--text, #f1f1f3);
+    --pk-text2: var(--text2, var(--text-gray, #a0a0a8));
+    --pk-text3: var(--text3, #6b6d76);
+}
+
+/* ---------- Vídeo ---------- */
+.pk-video {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    isolation: isolate;
+    scroll-margin-top: 72px;
+}
+/* En pantallas bajas el vídeo no debe pasar de la altura visible */
+@media (min-width: 769px) {
+    .pk-video {
+        width: min(100%, calc((100vh - 170px) * 16 / 9));
+        width: min(100%, calc((100svh - 170px) * 16 / 9));
+        margin-inline: auto;
+    }
+}
+.pk-video > iframe,
+.pk-video > .pk-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.pk-video:fullscreen { border-radius: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.pk-video:-webkit-full-screen { border-radius: 0; width: 100%; height: 100%; }
+
+/* Mensaje inicial (antes de elegir servidor) */
+.pk-video .placeholder-message {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, #15161b 0%, #050506 75%);
+    color: var(--pk-text3);
+}
+.pk-video .placeholder-message i { font-size: 2.4rem; color: #2b2d35; margin: 0; }
+.pk-video .placeholder-message h3 { font-size: 1.05rem; color: var(--pk-text2); font-weight: 600; }
+.pk-video .placeholder-message p { font-size: 0.85rem; margin: 0; }
+
+/* ---------- Pantalla de carga ---------- */
+.pk-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    background: rgba(5, 5, 7, 0.92);
+    color: var(--pk-text2);
+    transition: opacity 0.25s;
+}
+.pk-loading[hidden] { display: none; }
+.pk-loading.pk-fade { opacity: 0; pointer-events: none; }
+.pk-spinner {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.08);
+    border-top-color: var(--pk-accent);
+    animation: pk-spin 0.8s linear infinite;
+}
+@keyframes pk-spin { to { transform: rotate(360deg); } }
+.pk-loading-text { font-size: 0.9rem; font-weight: 500; margin: 0; }
+.pk-slow { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--pk-text3); }
+.pk-slow[hidden] { display: none; }
+.pk-slow-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--pk-accent); color: var(--pk-on-accent);
+    border: 0; border-radius: 999px; padding: 9px 18px;
+    font-family: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+
+/* Aviso breve sobre el vídeo ("Servidor 3/9 · VOE") */
+.pk-toast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 4;
+    transform: translate(-50%, -8px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(10, 10, 12, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.pk-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Barra bajo el vídeo ---------- */
+.pk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: 14px 0 0;
+}
+.pk-bar-group { display: flex; align-items: center; gap: 8px; }
+.pk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid var(--pk-border);
+    background: var(--pk-bg3);
+    color: var(--pk-text);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+.pk-btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.18); background: #22242b; }
+.pk-btn:disabled { opacity: 0.35; cursor: default; }
+.pk-btn.pk-primary { background: var(--pk-accent); border-color: var(--pk-accent); color: var(--pk-on-accent); }
+.pk-btn.pk-primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--pk-accent); }
+.pk-btn i { font-size: 0.8rem; }
+
+.pk-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--pk-text2);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.pk-tool:hover { background: var(--pk-bg3); color: var(--pk-text); }
+.pk-tool.on { color: var(--pk-accent); background: color-mix(in srgb, var(--pk-accent) 12%, transparent); }
+.pk-tool i { font-size: 0.9rem; }
+
+/* ---------- Selector de idioma (segmentado) ---------- */
+.pk-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--pk-bg2);
+    border: 1px solid var(--pk-border);
+}
+.pk-seg button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pk-text2);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.pk-seg[hidden], .pk-seg button[hidden], .pk-bar [hidden] { display: none !important; }
+.pk-seg button:hover:not(.active) { color: var(--pk-text); }
+.pk-seg button.active { background: var(--pk-accent); color: var(--pk-on-accent); }
+.pk-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+/* ---------- Servidores ---------- */
+.pk-servers { margin-top: 18px; }
+.pk-servers-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.pk-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--pk-text3);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.pk-servers .server-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 38px;
+}
+.pk-servers .server-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: 1px solid var(--pk-border);
+    background: var(--pk-bg3);
+    color: var(--pk-text2);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.pk-servers .server-btn:hover { color: var(--pk-text); border-color: rgba(255, 255, 255, 0.18); background: #22242b; }
+.pk-servers .server-btn.active {
+    background: var(--pk-accent);
+    border-color: var(--pk-accent);
+    color: var(--pk-on-accent);
+    font-weight: 700;
+}
+.pk-servers .server-btn .pk-num { font-size: 0.7rem; opacity: 0.55; font-variant-numeric: tabular-nums; }
+.pk-hint { font-size: 0.78rem; color: var(--pk-text3); margin-top: 10px; line-height: 1.5; }
+.pk-hint kbd {
+    font-family: inherit; font-size: 0.72rem; padding: 1px 6px; border-radius: 5px;
+    border: 1px solid var(--pk-border); background: var(--pk-bg3); color: var(--pk-text2);
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 768px) {
+    .pk-video { border-radius: 0; box-shadow: none; }
+    .pk-bar { margin-top: 12px; }
+    .pk-tool span, .pk-desktop { display: none !important; }
+    .pk-tool { padding: 0 9px; min-height: 40px; }
+    .pk-servers-head .pk-bar-group { gap: 2px; }
+    .pk-btn { min-height: 40px; padding: 0 14px; }
+    /* Servidores en una fila deslizable: no ocupan media pantalla */
+    .pk-servers .server-list {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 0 -14px;
+        padding: 0 14px 4px;
+        scroll-padding: 0 14px;
+    }
+    .pk-servers .server-list::-webkit-scrollbar { display: none; }
+    .pk-servers .server-btn { flex: 0 0 auto; min-height: 40px; }
+    .pk-hint .pk-keys { display: none; }
+}
+@media (hover: none) { .pk-hint .pk-keys { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .pk-spinner { animation-duration: 2s; }
+    .pk-toast, .pk-loading { transition: none; }
+}

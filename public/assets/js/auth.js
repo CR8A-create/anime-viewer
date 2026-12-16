@@ -55,16 +55,20 @@
     function logout() { localStorage.removeItem(K); }
 
     // ---- Sincronización de "Mi Lista" ----
+    /** Sube las listas; el servidor las FUSIONA con las de tus otros
+     *  dispositivos y devuelve el resultado (o null si falla). */
     async function syncPush(data) {
-        if (!token()) return false;
+        if (!token()) return null;
         try {
             const res = await fetch(`${API}/auth/sync`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', ...headers() },
                 body: JSON.stringify({ data }),
+                keepalive: JSON.stringify(data).length < 60000, // que llegue aunque cierres la página
             });
-            return res.ok;
-        } catch { return false; }
+            const out = await res.json().catch(() => ({}));
+            return res.ok && out.success ? (out.data || null) : null;
+        } catch { return null; }
     }
 
     async function syncPull() {

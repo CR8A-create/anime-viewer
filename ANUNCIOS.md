@@ -8,31 +8,59 @@ el reproductor vive dentro de un iframe de otro dominio, la web no puede
 
 ## 1. En la app de Android (AniNova.apk) — ya incluido
 
-Desde la versión 3.0 la app lleva su propio bloqueador
-(`android/app/src/main/java/com/aninova/app/MainActivity.java`):
+La app lleva su propio bloqueador
+(`android/app/src/main/java/com/aninova/app/MainActivity.java`), en cuatro capas:
 
-| Qué hace | Cómo |
-| --- | --- |
-| Bloquea las peticiones a redes de anuncios, también dentro de los reproductores | Lista de dominios en `android/app/src/main/res/raw/adblock_hosts.txt` (bloquea dominio + subdominios) |
-| Bloquea pop-ups y pestañas nuevas | `window.open()` desactivado en el WebView |
-| Bloquea las redirecciones que te sacan de la app | Toda navegación de la página principal fuera de AniNova se cancela (solo se abren en el navegador ZonaTMO, TMDB y GitHub) |
-| Bloquea los anuncios que abren otras apps | Se ignoran los enlaces `intent://`, `market://`, etc. |
-| Pantalla completa real | El botón de pantalla completa del reproductor gira a apaisado y oculta las barras; "Atrás" sale |
+| Capa | Qué hace | Cómo |
+| --- | --- | --- |
+| Red | Bloquea las peticiones a redes de anuncios, también dentro de los reproductores | Lista de dominios (bloquea dominio + subdominios). Maestra: `public/adblock/hosts.txt` |
+| Escudo (desde la 3.1) | Dentro de **cada reproductor**: `window.open` devuelve una ventana falsa (sin pop-ups ni pop-unders), se cancelan los enlaces que sacan del reproductor y se quitan las capas invisibles del "primer toque abre un anuncio" | `public/adblock/shield.js`, inyectado al principio de cada iframe con `WebViewCompat.addDocumentStartJavaScript` |
+| Navegación | Toda navegación de la página principal fuera de AniNova se cancela (solo se abren en el navegador ZonaTMO, TMDB y GitHub); se ignoran `intent://`, `market://`… | `shouldOverrideUrlLoading` |
+| Pantalla completa | El botón de pantalla completa gira a apaisado y oculta las barras; "Atrás" sale | `onShowCustomView` |
 
-**Para tenerlo hay que instalar el APK nuevo** (el que tenías instalado es de
-diciembre de 2025 y solo bloqueaba 15 dominios):
+**Se actualiza sola.** Al arrancar, la app descarga de la web publicada
+`/adblock/hosts.txt` y `/adblock/shield.js` (como mucho cada 6 horas). La
+lista nueva se aplica en el momento; el escudo nuevo, en el siguiente
+arranque. Así que para bloquear un dominio nuevo o mejorar el escudo basta
+con editar esos archivos y publicar la web: **no hay que recompilar**.
+
+Hay que recompilar solo si cambias el código nativo:
 
 ```bash
 npm run app:build
 ```
 
 El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Pásalo al
-móvil e instálalo encima del anterior.
+móvil e instálalo encima del anterior. `app:build` copia los archivos de
+`public/adblock/` dentro del APK como versión de partida.
 
-A partir de esta versión la app carga la web publicada
-(`https://aninova.netlify.app`, ver `capacitor.config.json` → `server.url`),
-así que **los cambios de la web llegan solos** sin recompilar. Solo hay que
-recompilar si cambias algo nativo (por ejemplo, la lista de bloqueo).
+La app carga la web publicada (`https://aninova.netlify.app`, ver
+`capacitor.config.json` → `server.url`), así que los cambios de la web llegan
+solos.
+
+### Si aún se cuela algún anuncio en la app
+
+1. Fíjate en el dominio al que intenta llevarte (o conecta el móvil por USB y
+   mira `chrome://inspect` → pestaña Network).
+2. Añádelo en una línea nueva de `public/adblock/hosts.txt` y publica la web.
+3. Cierra y abre la app (la lista se renueva cada 6 horas; para forzarlo,
+   borra los datos de la app).
+
+No añadas dominios de reproductores (streamtape, voe, filemoon, mp4upload…):
+se quedarían sin vídeo. Si un servidor concreto es insufrible, pulsa
+**Otro servidor** (o la tecla `S`).
+
+### El siguiente paso (no hecho): reproducir sin el reproductor de terceros
+
+La única forma de quitar el 100 % de los anuncios es no cargar el reproductor
+del servidor: sacar el enlace directo del vídeo (`.m3u8`/`.mp4`) y
+reproducirlo en nuestro propio reproductor (ya existe ArtPlayer + hls.js en
+`movies/ver.html`). Es lo que hacen las apps "sin anuncios". Inconvenientes:
+cada servidor esconde el enlace a su manera y lo cambia a menudo (hay que
+mantener un extractor por servidor), muchos enlaces van atados a la IP que
+los pidió (habría que extraerlos desde el propio móvil, como ya se hace con
+JKAnime en `native-sources.js`) y algunos exigen cabeceras (`Referer`) que el
+navegador no deja poner. Viable para 2–3 servidores concretos; no para todos.
 
 ### Extra de la app: JKAnime (Desu) y manga que la web no puede cargar
 

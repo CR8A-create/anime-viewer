@@ -5,8 +5,13 @@
 # (p. ej. "popads.net" bloquea también "c1.popads.net").
 # Las líneas que empiezan por # son comentarios.
 #
-# ¿Sigue saliendo un anuncio? Mira a qué dominio te lleva, añádelo
-# aquí y vuelve a compilar la app (ver ANUNCIOS.md).
+# ESTE ES EL ARCHIVO MAESTRO (public/adblock/hosts.txt). La app lo
+# descarga de la web publicada al arrancar (como mucho una vez cada
+# 6 horas), así que añadir un dominio aquí y publicar la web basta:
+# no hace falta recompilar el APK. `npm run app:build` copia este
+# archivo dentro del APK como lista de partida.
+#
+# ¿Sigue saliendo un anuncio? Mira a qué dominio te lleva y añádelo.
 # NO añadas dominios de reproductores (streamtape, voe, filemoon…):
 # se quedarían sin vídeo.
 # ============================================================
@@ -182,3 +187,19 @@ wpadmngr.com
 cdn4ads.com
 adsco.re
 ladsp.com
+
+# --- Más redes de anuncios / pop-unders (dic 2026) ---
+adskeeper.com
+adskeeper.co.uk
+jads.co
+lockerdome.com
+zeropark.com
+yllix.com
+adnium.com
+propu.sh
+oclasrv.com
+onclasrv.com
+inpagepush.com
+doublepimp.com
+awempire.com
+admitad.com
