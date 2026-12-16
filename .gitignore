@@ -17,3 +17,7 @@ Thumbs.db
 /android/app/build/
 /android/.gradle/
 .vercel
+
+# APK listas para instalar (no se suben al repositorio)
+descargas/
+*.apk
