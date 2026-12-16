@@ -288,3 +288,66 @@
     .pk-spinner { animation-duration: 2s; }
     .pk-toast, .pk-loading { transition: none; }
 }
+
+/* ---------- Saltar opening / siguiente episodio (app) ---------- */
+.pk-tool[hidden], .pk-skip[hidden], .pk-next[hidden] { display: none !important; }
+.pk-skip {
+    position: absolute;
+    right: 16px;
+    bottom: 64px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(10, 10, 12, 0.78);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    animation: pk-pop .25s ease-out;
+}
+.pk-skip:hover { background: #fff; color: #0b0c10; }
+.pk-next {
+    position: absolute;
+    right: 16px;
+    bottom: 64px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px 10px 16px;
+    border-radius: 10px;
+    background: rgba(10, 10, 12, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    animation: pk-pop .25s ease-out;
+}
+.pk-next-txt { display: flex; flex-direction: column; line-height: 1.25; font-size: 0.9rem; }
+.pk-next-txt small { color: rgba(255, 255, 255, 0.6); font-size: 0.7rem; text-transform: uppercase; letter-spacing: .6px; }
+.pk-next-txt span { color: var(--pk-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pk-next-go {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 14px; border: none; border-radius: 6px;
+    background: var(--pk-accent); color: var(--pk-on-accent, #0b0c10);
+    font-family: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer;
+}
+.pk-next-x {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 1.1rem; cursor: pointer;
+}
+.pk-next-x:hover { background: rgba(255, 255, 255, 0.22); }
+@keyframes pk-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 768px) {
+    .pk-skip, .pk-next { right: 10px; bottom: 48px; }
+    .pk-skip { padding: 8px 12px; font-size: 0.8rem; }
+    .pk-next { gap: 8px; padding: 7px 7px 7px 12px; }
+    .pk-next-txt small { display: none; }
+    .pk-next-go { padding: 7px 10px; font-size: 0.78rem; }
+}

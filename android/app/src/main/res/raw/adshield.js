@@ -14,8 +14,10 @@
  *  3. Quita las capas invisibles que cubren el vídeo para que el primer
  *     toque abra un anuncio (y deja pasar el toque al reproductor).
  *  4. Oculta huecos de anuncios conocidos.
- *  5. Envía a AniNova el minuto real del vídeo (marcador exacto) y
- *     acepta la orden de saltar a un minuto.
+ *  5. Envía a AniNova el minuto real del vídeo (marcador exacto,
+ *     siguiente automático) y acepta la orden de saltar a un minuto;
+ *     a pantalla completa dibuja los botones "Saltar opening" y
+ *     "Siguiente" dentro del reproductor.
  *
  * Este es el archivo maestro: la app descarga la versión publicada en
  * https://aninova.netlify.app/adblock/shield.js y la usa a partir del
@@ -220,7 +222,7 @@
             if (!force && now - lastPost < 1000) return;
             lastPost = now;
             try {
-                window.top.postMessage({ __anv: 'video', t: v.currentTime, d: v.duration, paused: !!(v.paused || v.ended) }, '*');
+                window.top.postMessage({ __anv: 'video', t: v.currentTime, d: v.duration, paused: !!(v.paused || v.ended), ended: !!v.ended }, '*');
             } catch (e) { }
         };
         var onMedia = function (e) {
@@ -229,8 +231,61 @@
         };
         var evs = ['timeupdate', 'play', 'playing', 'pause', 'seeked', 'ended', 'loadedmetadata'];
         for (var k = 0; k < evs.length; k++) document.addEventListener(evs[k], onMedia, true);
+        // Botones de AniNova (saltar opening / siguiente) DENTRO del
+        // reproductor cuando está a pantalla completa: ahí no se ve nada
+        // de la página de arriba. AniNova manda el estado ({__anv:'ui'}) y
+        // los toques vuelven como {__anv:'action'}.
+        var uiState = { skip: false, next: '' }, uiBox = null;
+        var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement || null; };
+        var act = function (a) { return function (ev) { ev.preventDefault(); ev.stopPropagation(); try { window.top.postMessage({ __anv: 'action', a: a }, '*'); } catch (er) { } }; };
+        var btnCss = 'all:initial;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:6px;' +
+            'font:700 15px/1.2 system-ui,sans-serif;cursor:pointer;pointer-events:auto;';
+        var renderUi = function () {
+            var root = fsEl();
+            var want = root && root.querySelector && (root.tagName === 'VIDEO' ? false : !!mainVideo()) && (uiState.skip || uiState.next);
+            if (!want) { if (uiBox && uiBox.parentNode) uiBox.parentNode.removeChild(uiBox); return; }
+            if (!uiBox) {
+                uiBox = document.createElement('div');
+                uiBox.setAttribute('data-anv-ui', '1');
+                uiBox.style.cssText = 'all:initial;position:absolute;right:24px;bottom:84px;z-index:2147483647;display:flex;gap:10px;pointer-events:none;';
+            }
+            uiBox.innerHTML = '';
+            if (uiState.skip) {
+                var b = document.createElement('button');
+                b.textContent = 'Saltar opening \u23E9';
+                b.style.cssText = btnCss + 'background:rgba(10,10,12,.8);color:#fff;border:1px solid rgba(255,255,255,.4);';
+                b.addEventListener('click', act('skip'), true);
+                uiBox.appendChild(b);
+            }
+            if (uiState.next) {
+                var n = document.createElement('button');
+                n.textContent = '\u25B6 ' + uiState.next;
+                n.style.cssText = btnCss + 'background:#f47521;color:#0b0c10;border:0;';
+                n.addEventListener('click', act('next'), true);
+                var x = document.createElement('button');
+                x.textContent = '\u2715';
+                x.style.cssText = btnCss + 'background:rgba(10,10,12,.8);color:#fff;border:1px solid rgba(255,255,255,.3);padding:10px 13px;';
+                x.addEventListener('click', act('cancel'), true);
+                uiBox.appendChild(n); uiBox.appendChild(x);
+            }
+            if (uiBox.parentNode !== root) {
+                try { if (window.getComputedStyle(root).position === 'static') root.style.position = 'relative'; } catch (er) { }
+                root.appendChild(uiBox);
+            }
+        };
+        document.addEventListener('fullscreenchange', renderUi);
+        document.addEventListener('webkitfullscreenchange', renderUi);
+
         window.addEventListener('message', function (e) {
             var m = e.data;
+            if (m && m.__anv === 'ui') {
+                uiState = { skip: !!m.skip, next: typeof m.next === 'string' ? m.next.slice(0, 40) : '' };
+                renderUi();
+                for (var j = 0; j < window.frames.length; j++) {
+                    try { window.frames[j].postMessage(m, '*'); } catch (er) { }
+                }
+                return;
+            }
             if (!m || m.__anv !== 'seek' || typeof m.t !== 'number' || !(m.t >= 0)) return;
             var v = mainVideo();
             if (v) { try { v.currentTime = Math.min(m.t, v.duration - 5); } catch (er) { } }

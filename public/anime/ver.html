@@ -438,7 +438,7 @@
             body .pk-video { position: relative; width: min(100%, calc(100vh * 16 / 9)) !important; margin: 0 auto; }
         }
     </style>
-    <link rel="stylesheet" href="../assets/css/player.css?v=1">
+    <link rel="stylesheet" href="../assets/css/player.css?v=2">
     <link rel="stylesheet" href="../assets/css/mobile.css?v=2">
     <script src="../assets/js/app-shell.js?v=1" defer></script>
 </head>
@@ -477,6 +477,13 @@
                 <h3>Preparando el episodio</h3>
                 <p>Buscando servidores disponibles…</p>
             </div>
+            <!-- Solo en la app (el escudo nos dice el minuto real del vídeo) -->
+            <button type="button" class="pk-skip" id="pkSkip" hidden>Saltar opening <i class="fas fa-forward"></i></button>
+            <div class="pk-next" id="pkNext" hidden>
+                <div class="pk-next-txt"><small>A continuación</small><b>Siguiente episodio</b><span id="pkNextCount"></span></div>
+                <button type="button" class="pk-next-go" id="pkNextGo"><i class="fas fa-play"></i> Ver ahora</button>
+                <button type="button" class="pk-next-x" id="pkNextX" aria-label="Cancelar">&times;</button>
+            </div>
         </div>
 
         <!-- Título + navegación + herramientas -->
@@ -512,6 +519,7 @@
                     <button class="pk-tool" data-pk="reload" title="Recargar el reproductor (R)"><i class="fas fa-rotate-right"></i><span>Recargar</span></button>
                     <button class="pk-tool" data-pk="next-server" title="Probar el siguiente servidor (S)"><i class="fas fa-shuffle"></i><span>Otro servidor</span></button>
                     <button class="pk-tool pk-desktop" data-pk="theater" title="Modo cine (T)" aria-pressed="false"><i class="fas fa-tv"></i><span>Modo cine</span></button>
+                    <button class="pk-tool" id="autoNextTool" hidden title="Pasar solo al siguiente episodio al terminar" aria-pressed="true"><i class="fas fa-forward-step"></i><span>Auto siguiente</span></button>
                     <button class="pk-tool" data-pk="fullscreen" title="Pantalla completa (F)"><i class="fas fa-expand"></i></button>
                 </div>
             </div>
@@ -597,10 +605,10 @@
     </footer>
 
     <script src="../assets/js/auth.js?v=3"></script>
-    <script src="../assets/js/sync-merge.js?v=1"></script>
-    <script src="../assets/js/mi-lista.js?v=5"></script>
+    <script src="../assets/js/sync-merge.js?v=2"></script>
+    <script src="../assets/js/mi-lista.js?v=6"></script>
     <script src="../assets/js/player-kit.js?v=1"></script>
-    <script src="../assets/js/anime-logic.js?v=8"></script>
+    <script src="../assets/js/anime-logic.js?v=9"></script>
     <script src="../assets/js/native-sources.js?v=1"></script>
     <script>
         const _qs = new URLSearchParams(window.location.search);
@@ -795,6 +803,84 @@
         })();
         window.Marker = Marker;
 
+        // ── SIGUIENTE AUTOMÁTICO Y SALTAR OPENING (solo app) ─────
+        // Con el minuto real que manda el escudo: botón "Saltar opening"
+        // en los primeros minutos, aviso de siguiente episodio en los
+        // créditos y cuenta atrás de 5 s al terminar. Si el reproductor
+        // está a pantalla completa, el escudo dibuja los mismos botones
+        // dentro del propio reproductor (mensajes __anv:'ui' / 'action').
+        const VideoAssist = (() => {
+            const $ = id => document.getElementById(id);
+            const SKIP = 85, COUNT = 5;
+            let live = false, t = 0, d = 0, playing = false, ended = false;
+            let skipUsed = false, cancelled = false, count = null, timer = null, lastUi = '';
+            let auto = localStorage.getItem('anv_autonext') !== '0';
+            const nextBtn = () => $('nextEpBtn');
+            const hasNext = () => !nextBtn().disabled;
+            const send = msg => { try { $('videoPlayer').contentWindow.postMessage(msg, '*'); } catch (e) { } };
+
+            function paintTool() {
+                const b = $('autoNextTool');
+                b.hidden = !live;
+                b.classList.toggle('on', auto);
+                b.setAttribute('aria-pressed', String(auto));
+            }
+            function stopCount() { clearInterval(timer); timer = null; count = null; }
+            function goNext() { stopCount(); cancelled = true; render(); if (hasNext()) nextBtn().click(); }
+            function startCount() {
+                if (timer || cancelled || !auto || !hasNext()) return;
+                count = COUNT;
+                timer = setInterval(() => {
+                    count--;
+                    if (count <= 0) goNext(); else render();
+                }, 1000);
+            }
+            function render() {
+                const skip = live && playing && !skipUsed && d > 600 && t >= 3 && t <= 240;
+                const nearEnd = live && d > 0 && hasNext() && !cancelled && (ended || d - t <= 90);
+                $('pkSkip').hidden = !skip;
+                $('pkNext').hidden = !nearEnd;
+                $('pkNextCount').textContent = count != null ? ` en ${count}` : '';
+                // Mismo estado para los botones dentro del reproductor (pantalla completa)
+                const ui = { __anv: 'ui', skip, next: nearEnd ? (count != null ? `Siguiente en ${count}` : 'Siguiente episodio') : '' };
+                const key = JSON.stringify(ui);
+                if (key !== lastUi) { lastUi = key; send(ui); }
+            }
+            function skipIntro() { skipUsed = true; send({ __anv: 'seek', t: t + SKIP }); render(); if (window.PlayerKit) PlayerKit.toast(`+${SKIP} s`); }
+
+            $('pkSkip').onclick = skipIntro;
+            $('pkNextGo').onclick = goNext;
+            $('pkNextX').onclick = () => { cancelled = true; stopCount(); render(); };
+            $('autoNextTool').onclick = () => {
+                auto = !auto;
+                localStorage.setItem('anv_autonext', auto ? '1' : '0');
+                if (!auto) stopCount();
+                paintTool(); render();
+                if (window.PlayerKit) PlayerKit.toast(auto ? 'Siguiente automático activado' : 'Siguiente automático desactivado');
+            };
+            window.addEventListener('message', e => {
+                const m = e.data;
+                if (!m || typeof m !== 'object') return;
+                if (m.__anv === 'action') {
+                    if (m.a === 'skip') skipIntro();
+                    else if (m.a === 'next') goNext();
+                    else if (m.a === 'cancel') { cancelled = true; stopCount(); render(); }
+                    return;
+                }
+                if (m.__anv !== 'video' || typeof m.t !== 'number' || !isFinite(m.t)) return;
+                if (!live) { live = true; paintTool(); }
+                t = m.t; d = m.d || 0; playing = !m.paused; ended = !!m.ended || (d > 0 && d - t < 1.5);
+                if (t > 240) skipUsed = true;            // ya pasó la zona del opening
+                if (playing && d - t > 90) { cancelled = false; stopCount(); } // ha vuelto atrás
+                if (ended) startCount();
+                render();
+            });
+            return {
+                /** Nuevo episodio: todo a cero (sigue sabiendo que es la app). */
+                reset() { t = 0; d = 0; playing = false; ended = false; skipUsed = false; cancelled = false; stopCount(); lastUi = ''; render(); },
+            };
+        })();
+
         // ── LISTA DE EPISODIOS ────────────────────────────────────
         let _sidebarEpisodes = [];
         let _epOrder = 'desc';
@@ -886,6 +972,16 @@
                     label: `Episodio ${n}`,
                     url: `ver.html?id=${encodeURIComponent(_qs.get('id') || _animeTitle)}&title=${encodeURIComponent(_animeTitle)}&ep=${n}`,
                 });
+                // Ver un episodio pone la serie en "Viendo" (si no estaba
+                // ya terminada o abandonada)
+                const st = MiLista.getStatus(key);
+                if (!st || st === 'pendiente') {
+                    MiLista.setStatus({
+                        key, title: info.title || _animeTitle, image: info.image || '',
+                        url: `anime.html?title=${encodeURIComponent(_animeTitle)}&id=${encodeURIComponent(_qs.get('id') || _animeTitle)}`,
+                    }, 'viendo');
+                }
+                VideoAssist.reset();
                 // La URL refleja el episodio (recargar o compartir abre este)
                 const u = new URL(location.href);
                 u.searchParams.set('ep', n);

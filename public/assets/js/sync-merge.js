@@ -14,6 +14,8 @@
 //   progreso      el capítulo leído más recientemente
 //   marcadores    por episodio, el más reciente
 //   listas        la versión guardada más tarde (anv_lists_at)
+//   estados       por serie, el último cambio (Viendo, Pendiente…)
+//   avisos        por serie, el último episodio nuevo ya avisado
 // ============================================================
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -26,7 +28,7 @@
     var DEL_TTL = 90 * 24 * 3600 * 1000; // los borrados se olvidan a los 90 días
 
     var KEYS = ['anv_favs', 'anv_watched', 'anv_history', 'anv_manga_prog', 'anv_manga_read',
-        'anv_lists', 'anv_lists_at', 'anv_marks', 'anv_del'];
+        'anv_lists', 'anv_lists_at', 'anv_marks', 'anv_del', 'anv_status'];
 
     function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
     function arr(v) { return Array.isArray(v) ? v : []; }
@@ -110,6 +112,16 @@
                 .slice(0, ids.length - MARKS_MAX).forEach(function (id) { delete marks[id]; });
         }
         m.anv_marks = marks;
+
+        // Estados (Viendo/Pendiente/Terminado/Abandonado): el cambio más reciente
+        var st = {};
+        [obj(a.anv_status), obj(b.anv_status)].forEach(function (src) {
+            Object.keys(src).forEach(function (k) {
+                var e = obj(src[k]);
+                if (!st[k] || num(e.at) > num(st[k].at)) st[k] = e;
+            });
+        });
+        m.anv_status = st;
 
         // Listas personalizadas: la versión más reciente entera
         var la = num(a.anv_lists_at), lb = num(b.anv_lists_at);

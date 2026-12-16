@@ -7,6 +7,7 @@
 //   token()           → string | null
 //   register(u,p,age) / login(u,p) → Promise (lanza Error con mensaje)
 //   logout()
+//   changePassword(actual, nueva) → Promise (lanza Error con mensaje)
 //   headers()         → cabecera Authorization si hay sesión
 //   syncPush(data) / syncPull() → sincroniza "Mi Lista" con la nube
 // ============================================================
@@ -52,6 +53,12 @@
         return data.user;
     }
 
+    /** Cambia la contraseña (pide la actual). Lanza Error con el motivo. */
+    async function changePassword(current, next) {
+        await call('password', { current, next });
+        return true;
+    }
+
     function logout() { localStorage.removeItem(K); }
 
     // ---- Sincronización de "Mi Lista" ----
@@ -80,5 +87,5 @@
         } catch { return null; }
     }
 
-    window.Auth = { user, token, register, login, logout, headers, syncPush, syncPull, API };
+    window.Auth = { user, token, register, login, logout, changePassword, headers, syncPush, syncPull, API };
 })();

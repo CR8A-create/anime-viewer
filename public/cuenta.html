@@ -134,6 +134,25 @@
             cursor: pointer; font-size: .85rem;
         }
         .user-list-head .del:hover { color: var(--danger); }
+        /* ---- mis series ---- */
+        .status-filter { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+        .status-filter::-webkit-scrollbar { display: none; }
+        .status-filter button {
+            flex-shrink: 0; padding: 7px 14px; border-radius: 8px; background: transparent;
+            border: 1px solid var(--border); color: var(--text2); font-family: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+        }
+        .status-filter button.on { border-color: var(--accent); color: var(--accent); background: rgba(244,117,33,.08); }
+        .status-filter .n { color: var(--text3); margin-left: 4px; font-weight: 500; }
+        .card .tag.st-viendo { color: #4caf7d; }
+        .card .tag.st-pendiente { color: #60a5fa; }
+        .card .tag.st-terminado { color: var(--accent); }
+        .card .tag.st-abandonado { color: var(--text3); }
+
+        /* ---- ajustes ---- */
+        .settings-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 22px; max-width: 460px; }
+        .settings-box h3 { font-size: 1rem; margin-bottom: 4px; }
+        .settings-box .section-note { margin-bottom: 18px; }
+        .settings-ok { color: #4caf7d; font-size: .85rem; min-height: 1.2em; margin-bottom: 10px; }
         .section-note { color: var(--text3); font-size: .8rem; margin-bottom: 16px; line-height: 1.5; }
     </style>
     <link rel="stylesheet" href="assets/css/mobile.css?v=2">
@@ -194,8 +213,10 @@
 
             <div class="tabs">
                 <button class="tab active" data-tab="historial" onclick="setTab('historial')"><i class="fas fa-clock-rotate-left"></i> Historial</button>
+                <button class="tab" data-tab="series" onclick="setTab('series')"><i class="fas fa-list-check"></i> Mis series</button>
                 <button class="tab" data-tab="favoritos" onclick="setTab('favoritos')"><i class="fas fa-heart"></i> Favoritos</button>
                 <button class="tab" data-tab="listas" onclick="setTab('listas')"><i class="fas fa-list"></i> Mis Listas</button>
+                <button class="tab" data-tab="ajustes" onclick="setTab('ajustes')"><i class="fas fa-gear"></i> Ajustes</button>
             </div>
 
             <div id="tabContent"></div>
@@ -203,8 +224,8 @@
     </div>
 
     <script src="assets/js/auth.js?v=3"></script>
-    <script src="assets/js/sync-merge.js?v=1"></script>
-    <script src="assets/js/mi-lista.js?v=5"></script>
+    <script src="assets/js/sync-merge.js?v=2"></script>
+    <script src="assets/js/mi-lista.js?v=6"></script>
     <script>
         let mode = 'register';
         let activeTab = 'historial';
@@ -266,7 +287,7 @@
                     ${opts.remove ? `<button class="rm" title="Quitar" onclick="event.stopPropagation();${opts.remove}('${esc(e.key)}')"><i class="fas fa-xmark"></i></button>` : ''}
                     ${opts.addlist ? `<button class="addlist" title="Añadir a lista" onclick="event.stopPropagation();addToList('${esc(e.key)}')"><i class="fas fa-plus"></i></button>` : ''}
                     <div class="info">
-                        <span class="tag">${esc(kind)}</span>
+                        <span class="tag ${opts.tagClass || ''}">${esc(kind)}</span>
                         <h4>${esc(e.title)}</h4>
                     </div>
                 </div>`;
@@ -306,6 +327,60 @@
                     : `<div class="empty"><i class="fas fa-heart"></i>Sin favoritos todavía.<br>Marca ❤ en cualquier ficha para guardarla aquí.</div>`;
             }
             if (activeTab === 'listas') renderListas(c);
+            if (activeTab === 'series') renderSeries(c);
+            if (activeTab === 'ajustes') renderAjustes(c);
+        }
+
+        // ---------- mis series (estados) ----------
+        let statusFilter = '';
+        function renderSeries(c) {
+            const all = MiLista.getStatuses();
+            const S = MiLista.STATUSES;
+            const count = s => all.filter(e => e.s === s).length;
+            const list = all.filter(e => !statusFilter || e.s === statusFilter).map(e => normalizeEntry({ ...e, kind: 'anime' }));
+            c.innerHTML = `
+                <div class="status-filter">
+                    <button class="${statusFilter ? '' : 'on'}" onclick="statusFilter='';renderTab()">Todas<span class="n">${all.length}</span></button>
+                    ${Object.entries(S).map(([v, o]) => `<button class="${statusFilter === v ? 'on' : ''}" onclick="statusFilter='${v}';renderTab()"><i class="fas ${o.icon}"></i> ${o.label}<span class="n">${count(v)}</span></button>`).join('')}
+                </div>
+                ${list.length
+                    ? `<div class="grid">${list.map(e => cardHtml({ ...e, label: S[e.s].label, kind: '' }, { tagClass: 'st-' + e.s })).join('')}</div>`
+                    : `<div class="empty"><i class="fas fa-list-check"></i>${all.length ? 'Nada con este estado.' : 'Aún no has organizado ninguna serie.<br>Elige "Mi estado" en la ficha de un anime; al ver un episodio se marca solo como Viendo.'}</div>`}`;
+        }
+
+        // ---------- ajustes: cambiar contraseña ----------
+        function renderAjustes(c) {
+            c.innerHTML = `
+                <div class="settings-box">
+                    <h3><i class="fas fa-key"></i> Cambiar contraseña</h3>
+                    <p class="section-note">Como la cuenta no usa email, apunta la nueva en un sitio seguro: si la olvidas no se puede recuperar.</p>
+                    <div class="field"><label>Contraseña actual</label><input id="pwCur" type="password" maxlength="100" autocomplete="current-password"></div>
+                    <div class="field"><label>Nueva contraseña</label><input id="pwNew" type="password" maxlength="100" placeholder="mínimo 6 caracteres" autocomplete="new-password"></div>
+                    <div class="field"><label>Repite la nueva</label><input id="pwRep" type="password" maxlength="100" autocomplete="new-password"></div>
+                    <div class="auth-error" id="pwErr"></div>
+                    <div class="settings-ok" id="pwOk"></div>
+                    <button class="btn" id="pwBtn" onclick="changePassword()">Guardar contraseña</button>
+                </div>`;
+        }
+        async function changePassword() {
+            const cur = document.getElementById('pwCur').value;
+            const nw = document.getElementById('pwNew').value;
+            const rep = document.getElementById('pwRep').value;
+            const err = document.getElementById('pwErr'), ok = document.getElementById('pwOk'), btn = document.getElementById('pwBtn');
+            err.textContent = ''; ok.textContent = '';
+            if (!cur || !nw) { err.textContent = 'Rellena la contraseña actual y la nueva'; return; }
+            if (nw.length < 6) { err.textContent = 'La nueva contraseña debe tener al menos 6 caracteres'; return; }
+            if (nw !== rep) { err.textContent = 'Las dos contraseñas nuevas no coinciden'; return; }
+            if (nw === cur) { err.textContent = 'La nueva contraseña es igual a la actual'; return; }
+            btn.disabled = true;
+            try {
+                await Auth.changePassword(cur, nw);
+                ok.textContent = 'Listo: usa la nueva contraseña la próxima vez que entres.';
+                ['pwCur', 'pwNew', 'pwRep'].forEach(id => { document.getElementById(id).value = ''; });
+            } catch (e) {
+                err.textContent = e.message;
+            }
+            btn.disabled = false;
         }
 
         function removeFav(key) {
@@ -396,6 +471,9 @@
             renderTab();
         }
 
+        // Datos nuevos de otro dispositivo: repintar (menos en Ajustes, que
+        // borraría lo que estás escribiendo)
+        document.addEventListener('milista:synced', () => { if (Auth.user() && activeTab !== 'ajustes') renderTab(); });
         document.getElementById('fPass').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
         render();
     </script>

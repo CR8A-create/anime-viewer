@@ -9,6 +9,7 @@
 //   POST /api/auth/register  { username, password, age }
 //   POST /api/auth/login     { username, password }
 //   GET  /api/auth/me                      (Bearer token)
+//   POST /api/auth/password  { current, next } (Bearer token) → cambia la contraseña
 //   GET  /api/auth/sync                    (Bearer token) → listas guardadas
 //   POST /api/auth/sync      { data }      (Bearer token) → fusiona y devuelve las listas
 // ============================================================
@@ -80,6 +81,21 @@ module.exports = async (req, res) => {
             const user = await fb.getUser(session.u);
             if (!user) return res.status(401).json({ success: false, message: 'Usuario no encontrado' });
             return res.json({ success: true, user: { username: user.username, age: user.age, createdAt: user.createdAt } });
+        }
+
+        // ---------- CAMBIAR CONTRASEÑA ----------
+        if (action === 'password' && req.method === 'POST') {
+            if (!session) return res.status(401).json({ success: false, message: 'Sesión no válida' });
+            const { current, next } = req.body || {};
+            const err = auth.validatePassword(next);
+            if (err) return res.status(400).json({ success: false, message: err });
+            if (limited(ip, 'pwd', 3000)) return res.status(429).json({ success: false, message: 'Espera unos segundos' });
+            const user = await fb.getUser(session.u);
+            if (!user || !current || !auth.checkPassword(current, user.passwordHash)) {
+                return res.status(401).json({ success: false, message: 'La contraseña actual no es correcta' });
+            }
+            await fb.updateUser(session.u, { passwordHash: auth.hashPassword(next), passwordChangedAt: new Date().toISOString() });
+            return res.json({ success: true });
         }
 
         if (action === 'sync') {

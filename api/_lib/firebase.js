@@ -133,6 +133,18 @@ async function createUser(id, data) {
 }
 
 /** Blob de sincronización de "Mi Lista" (favs/historial/progreso). */
+/** Actualiza campos de un usuario (p. ej. passwordHash). */
+async function updateUser(id, fields) {
+    if (useFirestore) {
+        await db.collection('users').doc(id).set(fields, { merge: true });
+        return true;
+    }
+    const u = memoryUsers.get(id);
+    if (!u) return false;
+    memoryUsers.set(id, { ...u, ...fields });
+    return true;
+}
+
 async function getSyncData(id) {
     if (useFirestore) {
         const snap = await db.collection('userSync').doc(id).get();
@@ -195,7 +207,7 @@ async function removeWatched(userId, contentId) {
 module.exports = {
     db, useFirestore,
     getComments, addComment, deleteComment,
-    getUser, createUser, getSyncData, setSyncData,
+    getUser, createUser, updateUser, getSyncData, setSyncData,
     getUserFavorites, addUserFavorite, removeUserFavorite,
     getUserWatched, markAsWatched, removeWatched,
 };

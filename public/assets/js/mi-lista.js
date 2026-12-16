@@ -44,7 +44,7 @@
     // demás (sync-merge.js, mismas reglas aquí y allí): ya no gana "el
     // último que guarda", así que móvil y ordenador ven el mismo historial.
     const SYNC_KEYS = (window.SyncMerge && SyncMerge.KEYS) ||
-        ['anv_favs', 'anv_watched', 'anv_history', 'anv_manga_prog', 'anv_manga_read', 'anv_lists', 'anv_lists_at', 'anv_marks', 'anv_del'];
+        ['anv_favs', 'anv_watched', 'anv_history', 'anv_manga_prog', 'anv_manga_read', 'anv_lists', 'anv_lists_at', 'anv_marks', 'anv_del', 'anv_status'];
     const ARRAY_KEYS = ['anv_favs', 'anv_history', 'anv_lists'];
     function fullState() {
         const out = {};
@@ -176,6 +176,36 @@
     }
     function flushMarks() { queueSync(); }
 
+    // ---- ESTADOS DE TUS SERIES (Viendo / Pendiente / Terminado / Abandonado) ----
+    // { "<key>": { s, title, image, url, at } } · s = '' es "quitado"
+    // (se guarda con fecha para que otro dispositivo no lo resucite).
+    const K_STATUS = 'anv_status';
+    const STATUSES = {
+        viendo: { label: 'Viendo', icon: 'fa-play' },
+        pendiente: { label: 'Pendiente', icon: 'fa-clock' },
+        terminado: { label: 'Terminado', icon: 'fa-check' },
+        abandonado: { label: 'Abandonado', icon: 'fa-ban' },
+    };
+    function getStatus(key) { const e = load(K_STATUS, {})[key]; return e && STATUSES[e.s] ? e.s : ''; }
+    function setStatus(item, s) {
+        if (!item || !item.key) return;
+        const all = load(K_STATUS, {});
+        const prev = all[item.key] || {};
+        all[item.key] = {
+            s: STATUSES[s] ? s : '',
+            title: item.title || prev.title || '', image: item.image || prev.image || '',
+            url: item.url || prev.url || '', at: Date.now(),
+        };
+        save(K_STATUS, all);
+    }
+    /** Lista de series con estado, la más reciente primero. */
+    function getStatuses(s) {
+        const all = load(K_STATUS, {});
+        return Object.keys(all).map(key => ({ key, ...all[key] }))
+            .filter(e => STATUSES[e.s] && (!s || e.s === s))
+            .sort((x, y) => (y.at || 0) - (x.at || 0));
+    }
+
     // ---- PROGRESO DE MANGA ----
     const K_MANGA_PROG = 'anv_manga_prog';   // { mangaKey: ultimoCapLeido }
     const K_MANGA_READ = 'anv_manga_read';   // { mangaKey: { cap: ts } }
@@ -193,6 +223,7 @@
         keyOf, getFavs, isFav, toggleFav, markWatched, isWatched, watchedCount, pushHistory, getHistory,
         setMangaProgress, getMangaProgress, markChapterRead, getReadChapters,
         setMark, getMark, flushMarks,
+        STATUSES, getStatus, setStatus, getStatuses,
         mergeWithCloud, sync, fullState, applyState,
     };
 

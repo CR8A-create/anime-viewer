@@ -171,6 +171,23 @@
         .btn-watch.secondary:hover { background: rgba(244, 117, 33, 0.12); }
         .btn-watch.fav-active { background: transparent; color: #e0525e; border: 2px solid #e0525e; }
         .btn-watch.fav-active:hover { background: rgba(224, 82, 94, 0.12); }
+        /* Estado en tu lista (Viendo / Pendiente / Terminado / Abandonado) */
+        .status-pick {
+            position: relative; display: inline-flex; align-items: center; gap: 10px;
+            border: 2px solid var(--border); border-radius: 4px; padding: 0 40px 0 18px;
+            color: var(--text2); font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+            min-height: 48px; cursor: pointer; transition: border-color .2s, color .2s;
+        }
+        .status-pick:hover { border-color: var(--text3); color: var(--text); }
+        .status-pick.on { border-color: var(--accent); color: var(--accent); }
+        .status-pick::after {
+            content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: .7rem;
+            position: absolute; right: 16px; pointer-events: none;
+        }
+        .status-pick select {
+            position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+            font-size: 16px; /* evita el zoom de iOS */
+        }
         .ep-card .ep-sub.seen { color: #4caf7d !important; font-weight: 600; }
 
         /* ── EPISODIOS ── */
@@ -357,8 +374,8 @@
     </footer>
 
     <script src="../assets/js/auth.js?v=3"></script>
-    <script src="../assets/js/sync-merge.js?v=1"></script>
-    <script src="../assets/js/mi-lista.js?v=5"></script>
+    <script src="../assets/js/sync-merge.js?v=2"></script>
+    <script src="../assets/js/mi-lista.js?v=6"></script>
     <script>
         const VERCEL_PROJECT = 'pagina-ver-anime';
         const BACKEND_URL = (location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
@@ -531,6 +548,36 @@
                     paintFav();
                 };
                 cta.appendChild(favBtn);
+
+                // Estado en tu lista: se sincroniza con tu cuenta
+                const item = {
+                    key: listKey,
+                    title: data.title || titleParam,
+                    image: data.image || (cardData && cardData.image) || '',
+                    url: `anime.html?title=${encodeURIComponent(titleParam)}&id=${encodeURIComponent(params.get('id') || titleParam)}`,
+                };
+                const pick = document.createElement('label');
+                pick.className = 'status-pick';
+                pick.title = 'Organiza tus series por estado';
+                const sel = document.createElement('select');
+                sel.setAttribute('aria-label', 'Estado en tu lista');
+                sel.innerHTML = '<option value="">Sin estado</option>' + Object.entries(MiLista.STATUSES)
+                    .map(([v, o]) => `<option value="${v}">${o.label}</option>`).join('');
+                const paintStatus = () => {
+                    const s = MiLista.getStatus(listKey);
+                    const o = MiLista.STATUSES[s];
+                    sel.value = s;
+                    pick.classList.toggle('on', !!o);
+                    pick.firstChild && pick.firstChild.nodeType === 1 && pick.firstChild.tagName === 'SPAN' && pick.firstChild.remove();
+                    const span = document.createElement('span');
+                    span.innerHTML = o ? `<i class="fas ${o.icon}"></i> ${o.label}` : '<i class="fas fa-list-check"></i> Mi estado';
+                    pick.insertBefore(span, pick.firstChild);
+                };
+                sel.onchange = () => { MiLista.setStatus(item, sel.value); paintStatus(); };
+                pick.appendChild(sel);
+                paintStatus();
+                cta.appendChild(pick);
+                document.addEventListener('milista:synced', paintStatus);
 
                 renderEpisodes(eps);
             } else {

@@ -409,6 +409,8 @@ async function fetchRecentEpisodes() {
                 type: item.episodes[0].title
             }));
             renderAnimeGrid(recentEpisodes, recentGrid);
+            renderNewForYou(data.data);
+            document.addEventListener('milista:synced', () => renderNewForYou(data.data));
         } else if (recentGrid) {
             recentGrid.innerHTML = '<p class="error">No se pudieron cargar los episodios recientes.</p>';
         }
@@ -652,6 +654,55 @@ function prevSlide() {
     let prev = currentSlide - 1;
     if (prev < 0) prev = carouselAnimes.length - 1;
     goToSlide(prev);
+}
+
+// "Nuevo en tus series": episodios recién salidos de tus favoritos o de
+// lo que tienes en Viendo/Pendiente que todavía no has visto. Desaparecen
+// solos al verlos (y se sincronizan con tu cuenta como el resto).
+function renderNewForYou(recent) {
+    const old = document.getElementById('newForYou');
+    if (old) old.remove();
+    if (!window.MiLista || !recentGrid || !Array.isArray(recent)) return;
+    const mine = [];
+    recent.forEach(item => {
+        const entry = item.entry || {};
+        const epTitle = (item.episodes && item.episodes[0] && item.episodes[0].title) || '';
+        const ep = parseInt((epTitle.match(/(\d+(?:\.\d+)?)/) || [])[1], 10);
+        if (!entry.title || !ep) return;
+        const key = MiLista.keyOf(entry.title);
+        const st = MiLista.getStatus(key);
+        if (!(MiLista.isFav(key) || st === 'viendo' || st === 'pendiente')) return;
+        if (MiLista.isWatched(key, ep)) return;
+        mine.push({ entry, ep });
+    });
+    if (!mine.length) return;
+
+    const sec = document.createElement('section');
+    sec.id = 'newForYou';
+    sec.className = 'container section new-for-you';
+    sec.innerHTML = `
+        <div class="section-header">
+            <h3><i class="fas fa-bell"></i> Nuevo en tus series <span class="nfy-count">${mine.length}</span></h3>
+        </div>
+        <div class="anime-grid"></div>`;
+    const grid = sec.querySelector('.anime-grid');
+    mine.forEach(({ entry, ep }) => {
+        const card = document.createElement('a');
+        card.className = 'anime-card nfy-card';
+        card.href = `ver.html?id=${encodeURIComponent(entry.mal_id || entry.title)}&title=${encodeURIComponent(entry.title)}&ep=${ep}`;
+        const img = escapeForHeader((entry.images && entry.images.jpg && entry.images.jpg.image_url) || '');
+        card.innerHTML = `
+            <img src="${img}" alt="" loading="lazy">
+            <span class="nfy-badge">Nuevo</span>
+            <div class="card-info">
+                <span class="type">Episodio ${ep}</span>
+                <h4>${escapeForHeader(entry.title)}</h4>
+            </div>`;
+        grid.appendChild(card);
+    });
+    const recentSection = recentGrid.closest('section');
+    const anchor = document.querySelector('.milista-injected') || recentSection;
+    anchor.parentNode.insertBefore(sec, anchor);
 }
 
 function renderAnimeGrid(animeList, container) {
