@@ -5,7 +5,7 @@
 // lista ordenada de fuentes. Si una falla, se prueba la siguiente.
 // Para actualizar selectores cuando un sitio cambie de HTML,
 // edita SOLO la función del proveedor correspondiente aquí.
-// Guía de mantenimiento: ver SOURCES.md en la raíz del repo.
+// Guía de mantenimiento: ver docs/SOURCES.md.
 // ============================================================
 const cheerio = require('cheerio');
 const axios = require('axios');

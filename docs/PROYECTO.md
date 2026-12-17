@@ -228,7 +228,7 @@ episodios va justo debajo del vídeo. Escritorio no cambia.
 - `SOURCES.md` — selectores vigentes por fuente de anime + guía de actualización.
 - `ANUNCIOS.md` — cómo quitar anuncios (app, móvil, PC) y cómo ampliar la lista.
 - `FIREBASE.md` — conectar Firestore (gratis) para comentarios/sincronización.
-- `README.md` — original del proyecto.
+- `README.md` (raíz) — presentación del proyecto. `CHANGELOG.md` (raíz) — historial de versiones.
 
 ## Cambios de noviembre 2026 (2ª tanda): fuentes bloqueadas y respaldos
 

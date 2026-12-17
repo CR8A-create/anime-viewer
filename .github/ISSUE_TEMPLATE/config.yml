@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📲 Descargar la última versión
+    url: https://github.com/CR8A-create/anime-viewer/releases/latest
+    about: APK para Android y notas de la versión.
+  - name: 🌐 Abrir AniNova en el navegador
+    url: https://aninova.netlify.app
+    about: La web, desde cualquier dispositivo.

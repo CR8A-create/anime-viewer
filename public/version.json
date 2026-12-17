@@ -1,5 +1,5 @@
 {
-    "version": "2.1.0",
-    "apkUrl": "https://tu-sitio.com/app-release.apk",
-    "changelog": "🔹 Corrección de errores menores.<br>🔹 Mejora de rendimiento."
+    "version": "3.3.0",
+    "apkUrl": "https://github.com/CR8A-create/anime-viewer/releases/latest",
+    "changelog": "📚 Manga y 📖 novelas ligeras con lector propio.<br>🎬 Cine y TV sale de la beta: español por defecto.<br>👤 Cuentas sincronizadas, ⏭️ saltar opening y 🛡️ escudo antianuncios."
 }

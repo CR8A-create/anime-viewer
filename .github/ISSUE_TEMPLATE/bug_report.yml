@@ -1,0 +1,49 @@
+name: 🐞 Algo no funciona
+description: Un episodio que no carga, un capítulo sin páginas, un botón que falla…
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Cuantos más detalles, antes se arregla.
+  - type: dropdown
+    id: seccion
+    attributes:
+      label: Sección
+      options:
+        - Anime
+        - Cine y TV
+        - Manga
+        - Novelas
+        - Cuenta / sincronización
+        - App Android (instalación, anuncios, pantalla completa…)
+    validations:
+      required: true
+  - type: input
+    id: titulo
+    attributes:
+      label: Título y episodio o capítulo
+      placeholder: "Ej.: One Piece, episodio 1120 / Solo Leveling, capítulo 45"
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: ¿Qué ocurre?
+      description: Qué esperabas y qué pasó. Si puedes, añade una captura.
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿Dónde?
+      options:
+        - App Android
+        - Navegador del móvil
+        - Navegador del ordenador
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de la app
+      description: Ajustes del móvil → Aplicaciones → AniNova
+      placeholder: "3.3"

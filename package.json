@@ -1,7 +1,16 @@
 {
   "name": "aninova",
-  "version": "1.0.0",
-  "description": "AniNova: anime, cine/TV, manga y novelas (frontend estático + API serverless)",
+  "version": "3.3.0",
+  "private": true,
+  "description": "AniNova: anime, cine y TV, manga y novelas ligeras en español (web estática + API serverless + app Android)",
+  "homepage": "https://aninova.netlify.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CR8A-create/anime-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CR8A-create/anime-viewer/issues"
+  },
   "main": "server.js",
   "scripts": {
     "dev": "node server.js",
@@ -23,8 +32,18 @@
     "express": "^4.18.2",
     "firebase-admin": "^12.0.0"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "anime",
+    "manga",
+    "novelas",
+    "peliculas",
+    "series",
+    "capacitor",
+    "android",
+    "vercel",
+    "netlify"
+  ],
+  "author": "CR8A-create",
   "license": "ISC",
   "type": "commonjs"
 }
