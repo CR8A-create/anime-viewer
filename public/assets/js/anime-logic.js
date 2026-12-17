@@ -377,11 +377,36 @@ let currentSlug = null;
 let currentEpisodesList = [];
 let currentEpisodeNumber = null;
 
+// Anterior/Siguiente: mientras el episodio pedido no tiene servidores se
+// ignoran más pulsaciones (antes, pulsar varias veces mientras cargaba
+// saltaba del 2 al 7). Con la precarga suele ser instantáneo.
+let episodeNavBusy = false;
 function playRelativeEpisode(offset) {
-    if (currentEpisodeNumber === null) return;
+    if (currentEpisodeNumber === null || episodeNavBusy) return;
     const newNumber = parseInt(currentEpisodeNumber) + offset;
-    // Simple verification
+    if (currentEpisodesList.length && !currentEpisodesList.some(e => e.number == newNumber)) return;
     fetchVideoLinks(newNumber);
+}
+
+// Servidores por episodio: se guardan 10 min y el siguiente episodio se
+// pide en segundo plano en cuanto el actual ya está cargado.
+const videoLinksCache = new Map();
+function getVideoLinks(slug, ep) {
+    const key = slug + '|' + ep;
+    const hit = videoLinksCache.get(key);
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.promise;
+    const promise = fetch(`${BACKEND_URL}/anime/videos?slug=${encodeURIComponent(slug)}&episode=${ep}`)
+        .then(r => r.json())
+        .then(data => { if (!data.success) videoLinksCache.delete(key); return data; })
+        .catch(err => { videoLinksCache.delete(key); throw err; });
+    videoLinksCache.set(key, { at: Date.now(), promise });
+    return promise;
+}
+function prefetchEpisode(ep) {
+    if (!currentSlug || !currentEpisodesList.some(e => e.number == ep)) return;
+    getVideoLinks(currentSlug, ep).catch(() => { });
+    // En la app también lo que se pide desde el móvil (JKAnime)
+    if (typeof window.prefetchDeviceServers === 'function') window.prefetchDeviceServers(ep);
 }
 
 // ---------------------------------------------------------
@@ -940,11 +965,27 @@ async function fetchVideoLinks(episodeNumber) {
     const ph = document.getElementById('placeholderMessage');
     if (ph) ph.style.display = 'none';
 
+    episodeNavBusy = true;
+    if (nextBtn) nextBtn.classList.add('pk-busy');
+    if (prevBtn) prevBtn.classList.add('pk-busy');
+    const navDone = () => {
+        if (requestId !== videoRequestId) return;
+        // Un respiro mínimo para que un doble toque no salte dos episodios
+        setTimeout(() => {
+            if (requestId !== videoRequestId) return;
+            episodeNavBusy = false;
+            if (nextBtn) nextBtn.classList.remove('pk-busy');
+            if (prevBtn) prevBtn.classList.remove('pk-busy');
+        }, 600);
+    };
+
     try {
-        const response = await fetch(`${BACKEND_URL}/anime/videos?slug=${encodeURIComponent(currentSlug)}&episode=${episodeNumber}`);
-        const data = await response.json();
+        const data = await getVideoLinks(currentSlug, episodeNumber);
         // Si mientras tanto se eligió otro episodio, esta respuesta ya no vale
         if (requestId !== videoRequestId) return;
+        navDone();
+        // Dejar listo el siguiente mientras se ve este
+        setTimeout(() => { if (requestId === videoRequestId) prefetchEpisode(parseInt(episodeNumber) + 1); }, 2500);
 
         if (data.success && data.servers.length > 0) {
             // La página puede sustituir updateServerButtons; si devuelve true
@@ -956,6 +997,7 @@ async function fetchVideoLinks(episodeNumber) {
         }
     } catch (error) {
         if (requestId !== videoRequestId) return;
+        navDone();
         console.error('Error fetching video servers:', error);
         if (serverList) serverList.innerHTML = '<div class="loading">Error al cargar servidores.</div>';
         setPlaceholder('Error de conexión', 'No se pudieron obtener los servidores. Recarga la página.');

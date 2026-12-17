@@ -18,7 +18,16 @@
         { id: 'novelas', dir: '/novelas/', href: 'novelas/index.html', icon: 'fa-feather-pointed', label: 'Novelas' },
         { id: 'cuenta', dir: '/cuenta.html', href: 'cuenta.html', icon: 'fa-user', label: 'Cuenta' },
     ];
-    const current = SECTIONS.find(s => path.includes(s.dir));
+    // Sección de una ruta. Ojo: Netlify publica con "URLs bonitas" y
+    // reescribe los enlaces ("../anime/index.html" → "/anime/",
+    // "cuenta.html" → "/cuenta"), así que se mira la ruta ya resuelta.
+    function sectionOf(pathname) {
+        const p = String(pathname || '').toLowerCase();
+        if (/^\/cuenta(\.html)?\/?$/.test(p)) return 'cuenta';
+        const m = p.match(/^\/(anime|movies|manga|novelas)(\/|$)/);
+        return m ? m[1] : 'home';
+    }
+    const current = SECTIONS.find(s => s.id === sectionOf(path));
     const inSubdir = !!current && current.id !== 'cuenta';
     const base = inSubdir ? '../' : '';
 
@@ -44,8 +53,9 @@
             let own = 0;
             nav.querySelectorAll('li').forEach(li => {
                 const a = li.querySelector('a');
-                const href = a ? (a.getAttribute('href') || '') : '';
-                const cross = href.startsWith('../') || /\/index\.html$/.test(href) || href.endsWith('cuenta.html');
+                let target = null;
+                try { target = a ? sectionOf(new URL(a.getAttribute('href') || '', location.href).pathname) : null; } catch (e) { }
+                const cross = !!target && target !== (current ? current.id : 'home');
                 if (cross) li.classList.add('anv-xsec');
                 else if (!a || !a.classList.contains('active')) own++;
             });

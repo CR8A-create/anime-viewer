@@ -252,7 +252,7 @@
             uiBox.innerHTML = '';
             if (uiState.skip) {
                 var b = document.createElement('button');
-                b.textContent = 'Saltar opening \u23E9';
+                b.textContent = uiState.skip + ' \u23E9';
                 b.style.cssText = btnCss + 'background:rgba(10,10,12,.8);color:#fff;border:1px solid rgba(255,255,255,.4);';
                 b.addEventListener('click', act('skip'), true);
                 uiBox.appendChild(b);
@@ -279,7 +279,7 @@
         window.addEventListener('message', function (e) {
             var m = e.data;
             if (m && m.__anv === 'ui') {
-                uiState = { skip: !!m.skip, next: typeof m.next === 'string' ? m.next.slice(0, 40) : '' };
+                uiState = { skip: typeof m.skip === 'string' ? m.skip.slice(0, 40) : (m.skip ? 'Saltar opening' : ''), next: typeof m.next === 'string' ? m.next.slice(0, 40) : '' };
                 renderUi();
                 for (var j = 0; j < window.frames.length; j++) {
                     try { window.frames[j].postMessage(m, '*'); } catch (er) { }

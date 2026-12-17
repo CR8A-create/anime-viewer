@@ -351,3 +351,6 @@
     .pk-next-txt small { display: none; }
     .pk-next-go { padding: 7px 10px; font-size: 0.78rem; }
 }
+
+/* Botón de episodio mientras carga el pedido (no admite más toques) */
+.pk-btn.pk-busy { opacity: .6; pointer-events: none; }

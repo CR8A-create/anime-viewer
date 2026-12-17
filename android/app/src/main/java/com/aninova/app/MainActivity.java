@@ -102,6 +102,16 @@ public class MainActivity extends BridgeActivity {
 
         loadBlocklist();
 
+        // Android 15+ dibuja la app por debajo de la barra de estado: con
+        // adjustMarginsForEdgeToEdge="auto" (capacitor.config.json) la web
+        // queda debajo de la barra, y aquí se pinta esa franja del color de
+        // la app con iconos claros (si no, el buscador quedaba bajo la hora
+        // y no se podía tocar).
+        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#0b0c10"));
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+
         Bridge bridge = getBridge();
         try {
             String host = Uri.parse(bridge.getAppUrl()).getHost();

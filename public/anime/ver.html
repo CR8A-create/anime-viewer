@@ -440,7 +440,7 @@
     </style>
     <link rel="stylesheet" href="../assets/css/player.css?v=2">
     <link rel="stylesheet" href="../assets/css/mobile.css?v=2">
-    <script src="../assets/js/app-shell.js?v=1" defer></script>
+    <script src="../assets/js/app-shell.js?v=2" defer></script>
 </head>
 <body data-page="player">
 
@@ -803,21 +803,76 @@
         })();
         window.Marker = Marker;
 
-        // ── SIGUIENTE AUTOMÁTICO Y SALTAR OPENING (solo app) ─────
-        // Con el minuto real que manda el escudo: botón "Saltar opening"
-        // en los primeros minutos, aviso de siguiente episodio en los
-        // créditos y cuenta atrás de 5 s al terminar. Si el reproductor
-        // está a pantalla completa, el escudo dibuja los mismos botones
-        // dentro del propio reproductor (mensajes __anv:'ui' / 'action').
+        // ── SIGUIENTE AUTOMÁTICO Y SALTAR OPENING/ENDING (solo app) ──
+        // Con el minuto real que manda el escudo. Los tiempos exactos del
+        // opening y del ending salen de AniSkip (base de datos comunitaria,
+        // por id de MyAnimeList, que se saca de AniList por el título).
+        // Si ese episodio no está en AniSkip: botón en los primeros 4 min
+        // que salta 85 s. Al terminar, cuenta atrás de 5 s al siguiente.
+        // A pantalla completa el escudo dibuja los mismos botones dentro
+        // del reproductor (mensajes __anv:'ui' / 'action').
         const VideoAssist = (() => {
             const $ = id => document.getElementById(id);
             const SKIP = 85, COUNT = 5;
             let live = false, t = 0, d = 0, playing = false, ended = false;
             let skipUsed = false, cancelled = false, count = null, timer = null, lastUi = '';
+            let skipTimes = [], epToken = 0;
             let auto = localStorage.getItem('anv_autonext') !== '0';
             const nextBtn = () => $('nextEpBtn');
             const hasNext = () => !nextBtn().disabled;
             const send = msg => { try { $('videoPlayer').contentWindow.postMessage(msg, '*'); } catch (e) { } };
+
+            // id de MyAnimeList por título (AniList), guardado para no repetir
+            async function malId(title) {
+                const cache = JSON.parse(localStorage.getItem('anv_malid') || '{}');
+                if (title in cache) return cache[title];
+                let id = 0;
+                try {
+                    const r = await fetch('https://graphql.anilist.co', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: 'query($s:String){Media(search:$s,type:ANIME){idMal}}', variables: { s: title } }),
+                    });
+                    id = ((await r.json()).data || {}).Media?.idMal || 0;
+                } catch (e) { return 0; }   // sin red: no se guarda, se reintenta luego
+                cache[title] = id;
+                localStorage.setItem('anv_malid', JSON.stringify(cache));
+                return id;
+            }
+            async function loadSkipTimes(ep, token) {
+                skipTimes = [];
+                const title = (window.currentAnimeInfo && window.currentAnimeInfo.title) || _animeTitle;
+                if (!title || !ep) return;
+                const id = await malId(title);
+                if (!id || token !== epToken) return;
+                try {
+                    const r = await fetch(`https://api.aniskip.com/v2/skip-times/${id}/${ep}?types[]=op&types[]=ed&episodeLength=0`);
+                    const j = await r.json();
+                    if (token !== epToken || !j.found) return;
+                    skipTimes = (j.results || []).map(x => ({ type: x.skipType, s: x.interval.startTime, e: x.interval.endTime, len: x.episodeLength || 0 }));
+                    render();
+                } catch (e) { }
+            }
+            // El tramo de ese tipo que encaja con la duración de NUESTRO vídeo
+            // (otra versión del episodio con otra duración tendría otros tiempos)
+            function pick(type) {
+                let best = null;
+                skipTimes.forEach(x => {
+                    if (x.type !== type) return;
+                    const diff = d && x.len ? Math.abs(x.len - d) : 0;
+                    if (diff > 20) return;
+                    if (!best || diff < best.diff) best = { ...x, diff };
+                });
+                return best;
+            }
+            function segment() {
+                const op = pick('op'), ed = pick('ed');
+                for (const r of [op, ed]) {
+                    if (r && t >= r.s - 0.5 && t < r.e - 2) return { label: r.type === 'op' ? 'Saltar opening' : 'Saltar ending', to: r.e };
+                }
+                if (op) return null;   // hay tiempos exactos: fuera del opening, nada
+                if (!skipUsed && d > 600 && t >= 3 && t <= 240) return { label: 'Saltar opening', to: t + SKIP, guess: true };
+                return null;
+            }
 
             function paintTool() {
                 const b = $('autoNextTool');
@@ -835,20 +890,32 @@
                     if (count <= 0) goNext(); else render();
                 }, 1000);
             }
+            let curSeg = null;
             function render() {
-                const skip = live && playing && !skipUsed && d > 600 && t >= 3 && t <= 240;
-                const nearEnd = live && d > 0 && hasNext() && !cancelled && (ended || d - t <= 90);
-                $('pkSkip').hidden = !skip;
+                curSeg = live && playing ? segment() : null;
+                const nearEnd = live && d > 0 && hasNext() && !cancelled && (ended || d - t <= 90) && !(curSeg && !curSeg.guess);
+                const sk = $('pkSkip');
+                sk.hidden = !curSeg;
+                if (curSeg && sk.dataset.label !== curSeg.label) {
+                    sk.dataset.label = curSeg.label;
+                    sk.innerHTML = `${curSeg.label} <i class="fas fa-forward"></i>`;
+                }
                 $('pkNext').hidden = !nearEnd;
                 $('pkNextCount').textContent = count != null ? ` en ${count}` : '';
                 // Mismo estado para los botones dentro del reproductor (pantalla completa)
-                const ui = { __anv: 'ui', skip, next: nearEnd ? (count != null ? `Siguiente en ${count}` : 'Siguiente episodio') : '' };
+                const ui = { __anv: 'ui', skip: curSeg ? curSeg.label : '', next: nearEnd ? (count != null ? `Siguiente en ${count}` : 'Siguiente episodio') : '' };
                 const key = JSON.stringify(ui);
                 if (key !== lastUi) { lastUi = key; send(ui); }
             }
-            function skipIntro() { skipUsed = true; send({ __anv: 'seek', t: t + SKIP }); render(); if (window.PlayerKit) PlayerKit.toast(`+${SKIP} s`); }
+            function skip() {
+                if (!curSeg) return;
+                if (curSeg.guess) skipUsed = true;
+                const to = curSeg.to;
+                send({ __anv: 'seek', t: to });
+                t = to; render();
+            }
 
-            $('pkSkip').onclick = skipIntro;
+            $('pkSkip').onclick = skip;
             $('pkNextGo').onclick = goNext;
             $('pkNextX').onclick = () => { cancelled = true; stopCount(); render(); };
             $('autoNextTool').onclick = () => {
@@ -862,7 +929,7 @@
                 const m = e.data;
                 if (!m || typeof m !== 'object') return;
                 if (m.__anv === 'action') {
-                    if (m.a === 'skip') skipIntro();
+                    if (m.a === 'skip') skip();
                     else if (m.a === 'next') goNext();
                     else if (m.a === 'cancel') { cancelled = true; stopCount(); render(); }
                     return;
@@ -877,7 +944,12 @@
             });
             return {
                 /** Nuevo episodio: todo a cero (sigue sabiendo que es la app). */
-                reset() { t = 0; d = 0; playing = false; ended = false; skipUsed = false; cancelled = false; stopCount(); lastUi = ''; render(); },
+                reset(ep) {
+                    t = 0; d = 0; playing = false; ended = false; skipUsed = false; cancelled = false;
+                    stopCount(); lastUi = ''; epToken++;
+                    render();
+                    if (live || (window.NativeSources && NativeSources.available())) loadSkipTimes(ep, epToken);
+                },
             };
         })();
 
@@ -981,7 +1053,7 @@
                         url: `anime.html?title=${encodeURIComponent(_animeTitle)}&id=${encodeURIComponent(_qs.get('id') || _animeTitle)}`,
                     }, 'viendo');
                 }
-                VideoAssist.reset();
+                VideoAssist.reset(n);
                 // La URL refleja el episodio (recargar o compartir abre este)
                 const u = new URL(location.href);
                 u.searchParams.set('ep', n);
@@ -995,6 +1067,20 @@
         // En la app Android: JKAnime bloquea a nuestro servidor pero no al
         // móvil, así que sus servidores (Desu, Magi…) se piden desde el propio
         // dispositivo y se ponen delante de los que dio la API.
+        // JKAnime desde el móvil: guardado 10 min y precargable (siguiente episodio)
+        const _deviceCache = new Map();
+        function deviceServers(slug, ep) {
+            const key = slug + '|' + ep;
+            const hit = _deviceCache.get(key);
+            if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.promise;
+            const promise = NativeSources.jkServers(slug, ep).catch(() => { _deviceCache.delete(key); return []; });
+            _deviceCache.set(key, { at: Date.now(), promise });
+            return promise;
+        }
+        window.prefetchDeviceServers = ep => {
+            if (window.NativeSources && NativeSources.available() && currentSlug) deviceServers(currentSlug, ep);
+        };
+
         async function addDeviceServers(ep, apiDone) {
             if (!window.NativeSources || !NativeSources.available()) return;
             try {
@@ -1002,7 +1088,7 @@
                 if (currentEpisodeNumber !== ep || !currentSlug) return;
                 // Si la API ya trajo JKAnime (desarrollo local) no hay nada que añadir
                 if (_lastApiEp === ep && _allServers.some(s => s.source === 'jkanime')) return;
-                const jk = await NativeSources.jkServers(currentSlug, ep);
+                const jk = await deviceServers(currentSlug, ep);
                 if (currentEpisodeNumber !== ep || jk.length === 0) return;   // cambió de episodio mientras tanto
                 // De la API solo se conservan los servidores que JKAnime no trae ya
                 // (mismo host con otro enlace = botones repetidos); 14 como máximo.
