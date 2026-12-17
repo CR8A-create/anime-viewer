@@ -154,6 +154,15 @@
         .settings-box .section-note { margin-bottom: 18px; }
         .settings-ok { color: #4caf7d; font-size: .85rem; min-height: 1.2em; margin-bottom: 10px; }
         .section-note { color: var(--text3); font-size: .8rem; margin-bottom: 16px; line-height: 1.5; }
+        .consent { display: flex; gap: 10px; align-items: flex-start; font-size: .8rem; color: var(--text2); line-height: 1.45; margin: 4px 0 10px; cursor: pointer; }
+        .consent input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+        .legal-link { text-align: center; margin-top: 16px; font-size: .78rem; }
+        .legal-link a { color: var(--text3); }
+        .legal-link a:hover { color: var(--text2); }
+        .settings-box + .settings-box { margin-top: 18px; }
+        .settings-box.danger { border-color: rgba(224,82,94,.45); }
+        .settings-box.danger h3 { color: var(--danger); }
+        .btn.btn-danger { background: var(--danger); color: #fff; }
     </style>
     <link rel="stylesheet" href="assets/css/mobile.css?v=2">
     <script src="assets/js/app-shell.js?v=2" defer></script>
@@ -193,10 +202,16 @@
                 </div>
                 <div class="field" id="ageField">
                     <label>Edad</label>
-                    <input id="fAge" type="number" min="5" max="120" placeholder="ej: 21" style="max-width:120px">
+                    <input id="fAge" type="number" min="14" max="120" placeholder="ej: 21" style="max-width:120px">
+                    <div class="hint">Edad mínima: 14 años.</div>
                 </div>
+                <label class="consent" id="consentField">
+                    <input type="checkbox" id="fAccept">
+                    <span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad y las condiciones de uso</a>.</span>
+                </label>
                 <div class="auth-error" id="authError"></div>
                 <button class="btn" id="authBtn" onclick="submitAuth()">Crear cuenta</button>
+                <p class="legal-link"><a href="privacidad.html"><i class="fas fa-shield-halved"></i> Privacidad y aviso legal</a></p>
             </div>
         </div>
 
@@ -223,7 +238,7 @@
         </div>
     </div>
 
-    <script src="assets/js/auth.js?v=3"></script>
+    <script src="assets/js/auth.js?v=4"></script>
     <script src="assets/js/sync-merge.js?v=2"></script>
     <script src="assets/js/mi-lista.js?v=6"></script>
     <script>
@@ -237,6 +252,7 @@
             document.getElementById('tabRegister').classList.toggle('active', m === 'register');
             document.getElementById('tabLogin').classList.toggle('active', m === 'login');
             document.getElementById('ageField').style.display = m === 'register' ? 'block' : 'none';
+            document.getElementById('consentField').style.display = m === 'register' ? 'flex' : 'none';
             document.getElementById('userHint').style.display = m === 'register' ? 'block' : 'none';
             document.getElementById('authBtn').textContent = m === 'register' ? 'Crear cuenta' : 'Entrar';
             document.getElementById('authTitle').innerHTML = m === 'register'
@@ -254,7 +270,10 @@
             err.textContent = '';
             btn.disabled = true;
             try {
-                if (mode === 'register') await Auth.register(u, p, a);
+                if (mode === 'register') {
+                    if (!document.getElementById('fAccept').checked) throw new Error('Para crear la cuenta tienes que aceptar la política de privacidad');
+                    await Auth.register(u, p, a, true);
+                }
                 else await Auth.login(u, p);
                 // Subir/fusionar lo guardado en este dispositivo con la nube
                 await MiLista.mergeWithCloud();
@@ -360,7 +379,35 @@
                     <div class="auth-error" id="pwErr"></div>
                     <div class="settings-ok" id="pwOk"></div>
                     <button class="btn" id="pwBtn" onclick="changePassword()">Guardar contraseña</button>
+                </div>
+                <div class="settings-box">
+                    <h3><i class="fas fa-shield-halved"></i> Privacidad</h3>
+                    <p class="section-note" style="margin-bottom:0">Qué datos guarda AniNova, para qué y cómo borrarlos: <a href="privacidad.html">política de privacidad y aviso legal</a>.</p>
+                </div>
+                <div class="settings-box danger">
+                    <h3><i class="fas fa-trash-can"></i> Eliminar cuenta</h3>
+                    <p class="section-note">Se borran para siempre tu usuario, tus listas, tu historial, tus estados y tus comentarios, en el servidor y en este dispositivo. No se puede deshacer.</p>
+                    <div class="field"><label>Escribe tu contraseña para confirmar</label><input id="delPw" type="password" maxlength="100" autocomplete="current-password"></div>
+                    <div class="auth-error" id="delErr"></div>
+                    <button class="btn btn-danger" id="delBtn" onclick="deleteAccount()">Eliminar mi cuenta</button>
                 </div>`;
+        }
+        async function deleteAccount() {
+            const pw = document.getElementById('delPw').value;
+            const err = document.getElementById('delErr'), btn = document.getElementById('delBtn');
+            err.textContent = '';
+            if (!pw) { err.textContent = 'Escribe tu contraseña'; return; }
+            if (!confirm('¿Seguro que quieres eliminar tu cuenta y todos tus datos? No se puede deshacer.')) return;
+            btn.disabled = true;
+            try {
+                await Auth.deleteAccount(pw);
+                activeTab = 'historial';
+                alert('Tu cuenta y tus datos se han eliminado.');
+                render();
+            } catch (e) {
+                err.textContent = e.message;
+                btn.disabled = false;
+            }
         }
         async function changePassword() {
             const cur = document.getElementById('pwCur').value;

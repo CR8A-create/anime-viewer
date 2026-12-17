@@ -9,6 +9,19 @@ Descargas: [Releases](https://github.com/CR8A-create/anime-viewer/releases)
 
 ---
 
+## Sin publicar (llega a la app sin reinstalar)
+
+### Añadido
+- **Política de privacidad, condiciones de uso y aviso legal** en
+  `privacidad.html`, enlazada desde la portada y desde la cuenta.
+- **Eliminar cuenta** (Cuenta → Ajustes): borra el usuario, las listas y los
+  comentarios en el servidor y los datos guardados en el dispositivo.
+- Al registrarse hay que **aceptar la política de privacidad**. La **edad
+  mínima es de 14 años**, la que exige la ley española para dar el
+  consentimiento propio.
+
+---
+
 ## [3.3] · 17 de diciembre de 2026
 
 Primera versión pública de la serie 3. Reúne todo lo hecho desde la 2.0

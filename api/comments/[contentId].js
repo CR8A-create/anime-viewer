@@ -1,5 +1,5 @@
 const { cors } = require('../_lib/shared');
-const { getComments, addComment, deleteComment } = require('../_lib/firebase');
+const { getComments, addComment, deleteComment, getUser } = require('../_lib/firebase');
 const { authFromRequest } = require('../_lib/auth');
 
 // Random anonymous names
@@ -58,7 +58,9 @@ module.exports = async (req, res) => {
         try {
             // Con sesión: firma con el nombre de usuario y guarda el dueño
             // (userId) para poder borrar el comentario después.
-            const session = authFromRequest(req);
+            let session = authFromRequest(req);
+            // Token de una cuenta ya eliminada → comentario anónimo
+            if (session && !(await getUser(session.u))) session = null;
             const comment = await addComment(contentId, {
                 name: session ? session.n : getAnonName(),
                 userId: session ? session.u : null,

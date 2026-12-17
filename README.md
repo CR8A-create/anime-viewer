@@ -103,6 +103,7 @@ Todos los detalles están en la [página de la versión](https://github.com/CR8A
 - **Favoritos, historial y listas personalizadas** (como Crunchyroll), sincronizados entre el móvil y el ordenador.
 - **Estados por serie**: Viendo, Pendiente, Terminado y Abandonado.
 - **Comentarios** firmados con tu nombre de usuario. Puedes borrar los tuyos.
+- **Eliminar la cuenta** y todos sus datos en un toque, desde Ajustes. Consulta la [política de privacidad](https://aninova.netlify.app/privacidad.html).
 
 ### 📱 Pensada para el móvil
 
@@ -232,6 +233,9 @@ AniNova es un **proyecto personal, educativo y sin ánimo de lucro**. No aloja,
 sube ni almacena ningún vídeo, imagen ni texto de las obras. Solo muestra
 contenido que ya está disponible públicamente en sitios de terceros, que son los
 responsables del mismo. No tiene publicidad ni monetización de ningún tipo.
+
+Política de privacidad, condiciones de uso y retirada de contenido:
+**[aninova.netlify.app/privacidad.html](https://aninova.netlify.app/privacidad.html)**.
 
 Todas las obras, nombres y marcas pertenecen a sus legítimos propietarios. Si eres
 titular de derechos y quieres que se retire alguna referencia, abre un

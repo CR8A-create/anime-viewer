@@ -2,14 +2,16 @@
 // API DE CUENTAS — registro, login y sincronización de listas
 // ------------------------------------------------------------
 // Cuentas "anónimas sin serlo": usuario + contraseña + edad.
-// No se pide email ni ningún dato personal más. La edad se
-// guarda para funciones futuras (filtrado por edad).
+// No se pide email ni ningún dato personal más. Edad mínima: 14
+// años. Hay que aceptar la política de privacidad (privacidad.html)
+// y el usuario puede borrar su cuenta y todos sus datos cuando quiera.
 //
 // Endpoints:
-//   POST /api/auth/register  { username, password, age }
+//   POST /api/auth/register  { username, password, age, acceptPrivacy }
 //   POST /api/auth/login     { username, password }
 //   GET  /api/auth/me                      (Bearer token)
 //   POST /api/auth/password  { current, next } (Bearer token) → cambia la contraseña
+//   POST /api/auth/delete    { password }  (Bearer token) → borra la cuenta y todos sus datos
 //   GET  /api/auth/sync                    (Bearer token) → listas guardadas
 //   POST /api/auth/sync      { data }      (Bearer token) → fusiona y devuelve las listas
 // ============================================================
@@ -41,6 +43,9 @@ module.exports = async (req, res) => {
             const { username, password, age } = req.body || {};
             const err = auth.validateUsername(username) || auth.validatePassword(password) || auth.validateAge(age);
             if (err) return res.status(400).json({ success: false, message: err });
+            if (req.body.acceptPrivacy !== true) {
+                return res.status(400).json({ success: false, message: 'Debes aceptar la política de privacidad' });
+            }
             if (limited(ip, 'reg', 30000)) return res.status(429).json({ success: false, message: 'Espera un momento antes de intentarlo de nuevo' });
 
             const uname = username.trim();
@@ -53,6 +58,7 @@ module.exports = async (req, res) => {
                 passwordHash: auth.hashPassword(password),
                 age: parseInt(age, 10),
                 createdAt: new Date().toISOString(),
+                privacyAcceptedAt: new Date().toISOString(),
             });
             const token = auth.signToken({ id, username: uname });
             return res.json({ success: true, token, user: { username: user.username, age: user.age } });
@@ -98,8 +104,24 @@ module.exports = async (req, res) => {
             return res.json({ success: true });
         }
 
+        // ---------- ELIMINAR CUENTA (derecho de supresión, RGPD art. 17) ----------
+        if (action === 'delete' && req.method === 'POST') {
+            if (!session) return res.status(401).json({ success: false, message: 'Sesión no válida' });
+            const { password } = req.body || {};
+            if (limited(ip, 'del', 3000)) return res.status(429).json({ success: false, message: 'Espera unos segundos' });
+            const user = await fb.getUser(session.u);
+            if (!user) return res.status(404).json({ success: false, message: 'La cuenta ya no existe' });
+            if (!password || !auth.checkPassword(password, user.passwordHash)) {
+                return res.status(401).json({ success: false, message: 'La contraseña no es correcta' });
+            }
+            const comments = await fb.deleteUserData(session.u);
+            return res.json({ success: true, deletedComments: comments });
+        }
+
         if (action === 'sync') {
             if (!session) return res.status(401).json({ success: false, message: 'Sesión no válida' });
+            // Una cuenta borrada desde otro dispositivo no puede volver a guardar datos
+            if (!(await fb.getUser(session.u))) return res.status(401).json({ success: false, message: 'La cuenta ya no existe' });
             if (req.method === 'GET') {
                 const data = await fb.getSyncData(session.u);
                 return res.json({ success: true, data: data || null });

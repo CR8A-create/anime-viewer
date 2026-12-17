@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0c10">
+    <title>Privacidad y aviso legal - AniNova</title>
+    <meta name="description" content="Política de privacidad, condiciones de uso y aviso legal de AniNova.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --accent: #f47521;
+            --bg: #0b0c10; --bg2: #141519; --bg3: #1a1c22;
+            --border: #23252b; --text: #f1f1f3; --text2: #b4b4bc; --text3: #74767f;
+        }
+        html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+        body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; min-height: 100vh; }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        header {
+            background: rgba(20,21,25,.97); border-bottom: 1px solid var(--border);
+            padding: 0 24px; position: sticky; top: 0; z-index: 100; height: 60px;
+            display: flex; align-items: center;
+        }
+        .header-inner { max-width: 1100px; margin: 0 auto; width: 100%; display: flex; align-items: center; justify-content: space-between; }
+        .logo h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+        .logo .hl { color: var(--accent); }
+        nav ul { list-style: none; display: flex; gap: 20px; flex-wrap: wrap; }
+        nav a { color: var(--text2); font-size: .875rem; font-weight: 500; }
+        nav a:hover { color: #fff; text-decoration: none; }
+
+        .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 24px 90px; display: grid; grid-template-columns: 240px 1fr; gap: 48px; align-items: start; }
+
+        .toc { position: sticky; top: 84px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+        .toc h4 { font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 10px; }
+        .toc ol { list-style: none; counter-reset: toc; }
+        .toc li { counter-increment: toc; }
+        .toc a { display: block; color: var(--text2); font-size: .85rem; padding: 5px 0; }
+        .toc a::before { content: counter(toc) ". "; color: var(--text3); }
+        .toc a:hover { color: #fff; text-decoration: none; }
+
+        .doc h1 { font-size: 2.1rem; font-weight: 800; line-height: 1.15; }
+        .doc .updated { color: var(--text3); font-size: .85rem; margin: 8px 0 26px; }
+        .summary { background: linear-gradient(135deg, rgba(244,117,33,.12), rgba(244,117,33,.03)); border: 1px solid rgba(244,117,33,.35); border-radius: 14px; padding: 20px 22px; margin-bottom: 34px; }
+        .summary h3 { font-size: 1rem; margin-bottom: 10px; }
+        .summary ul { list-style: none; display: grid; gap: 8px; }
+        .summary li { color: var(--text2); font-size: .92rem; line-height: 1.5; display: flex; gap: 10px; }
+        .summary li i { color: var(--accent); margin-top: 4px; width: 16px; text-align: center; flex: none; }
+
+        .doc section { margin-bottom: 34px; }
+        .doc h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+        .doc h3 { font-size: 1rem; margin: 16px 0 8px; }
+        .doc p, .doc li { color: var(--text2); line-height: 1.65; font-size: .95rem; }
+        .doc p + p { margin-top: 10px; }
+        .doc ul.list { padding-left: 20px; margin: 8px 0; display: grid; gap: 4px; }
+        .doc strong { color: var(--text); }
+
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: .88rem; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text2); line-height: 1.5; }
+        th { color: var(--text); background: var(--bg2); font-weight: 600; }
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+        .table-wrap table { margin: 0; }
+        .table-wrap tr:last-child td { border-bottom: none; }
+
+        .note { background: var(--bg2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin-top: 12px; }
+
+        footer { border-top: 1px solid var(--border); color: var(--text3); font-size: .8rem; text-align: center; padding: 26px 16px 40px; line-height: 1.7; }
+
+        @media (max-width: 860px) {
+            .wrap { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
+            .toc { display: none; }
+            .doc h1 { font-size: 1.6rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="assets/css/mobile.css?v=2">
+    <script src="assets/js/app-shell.js?v=2" defer></script>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="logo"><a href="index.html" style="color:inherit;text-decoration:none"><h1>Ani<span class="hl">Nova</span></h1></a></div>
+            <nav><ul>
+                <li><a href="anime/index.html">Anime</a></li>
+                <li><a href="movies/index.html">Pelis/Series</a></li>
+                <li><a href="manga/index.html">Manga</a></li>
+                <li><a href="novelas/index.html">Novelas</a></li>
+                <li><a href="cuenta.html"><i class="fas fa-user"></i> Cuenta</a></li>
+            </ul></nav>
+        </div>
+    </header>
+
+    <div class="wrap">
+        <aside class="toc">
+            <h4>Contenido</h4>
+            <ol>
+                <li><a href="#responsable">Quién es el responsable</a></li>
+                <li><a href="#datos">Qué datos se guardan</a></li>
+                <li><a href="#finalidad">Para qué y con qué base</a></li>
+                <li><a href="#proveedores">Con quién se comparten</a></li>
+                <li><a href="#conservacion">Cuánto tiempo</a></li>
+                <li><a href="#derechos">Tus derechos</a></li>
+                <li><a href="#menores">Menores de edad</a></li>
+                <li><a href="#seguridad">Seguridad</a></li>
+                <li><a href="#condiciones">Condiciones de uso</a></li>
+                <li><a href="#contenido">Contenido de terceros</a></li>
+                <li><a href="#cambios">Cambios</a></li>
+            </ol>
+        </aside>
+
+        <main class="doc">
+            <h1>Privacidad y aviso legal</h1>
+            <p class="updated">Última actualización: 17 de diciembre de 2026</p>
+
+            <div class="summary">
+                <h3>En resumen</h3>
+                <ul>
+                    <li><i class="fas fa-envelope-circle-check"></i><span>No pedimos email, nombre real, teléfono ni ubicación.</span></li>
+                    <li><i class="fas fa-ban"></i><span>Sin publicidad, sin analítica y sin rastreadores. Tus datos no se venden ni se ceden.</span></li>
+                    <li><i class="fas fa-mobile-screen"></i><span>Sin cuenta, todo se queda en tu dispositivo.</span></li>
+                    <li><i class="fas fa-trash-can"></i><span>Puedes borrar tu cuenta y todos tus datos cuando quieras desde <a href="cuenta.html">Cuenta → Ajustes</a>.</span></li>
+                    <li><i class="fas fa-hand-holding-heart"></i><span>AniNova es un proyecto personal sin ánimo de lucro y no aloja ninguna obra.</span></li>
+                </ul>
+            </div>
+
+            <section id="responsable">
+                <h2>1. Quién es el responsable</h2>
+                <p>AniNova es un proyecto personal, educativo y sin ánimo de lucro, mantenido por su autor
+                   (usuario de GitHub <a href="https://github.com/CR8A-create" target="_blank" rel="noopener">CR8A-create</a>).
+                   Es el responsable de los datos descritos en esta página.</p>
+                <p>Para cualquier consulta sobre privacidad, para ejercer tus derechos o para pedir que se retire
+                   contenido, abre una solicitud en
+                   <a href="https://github.com/CR8A-create/anime-viewer/issues" target="_blank" rel="noopener">github.com/CR8A-create/anime-viewer/issues</a>.
+                   Esas solicitudes son públicas: no incluyas tu contraseña ni datos personales en ellas.</p>
+            </section>
+
+            <section id="datos">
+                <h2>2. Qué datos se guardan</h2>
+                <h3>Si no tienes cuenta</h3>
+                <p>No se guarda nada tuyo en nuestros servidores. Tus favoritos, historial, progreso de lectura y
+                   preferencias (idioma, servidor favorito, tamaño de letra…) se guardan solo en el almacenamiento
+                   local de tu navegador o de la app. AniNova no usa cookies propias.</p>
+
+                <h3>Si creas una cuenta</h3>
+                <div class="table-wrap">
+                    <table>
+                        <tr><th>Dato</th><th>Detalle</th></tr>
+                        <tr><td><strong>Nombre de usuario</strong></td><td>El que elijas. Es público cuando comentas.</td></tr>
+                        <tr><td><strong>Contraseña</strong></td><td>Nunca se guarda tal cual: solo un resumen cifrado (scrypt) que no permite recuperarla.</td></tr>
+                        <tr><td><strong>Edad</strong></td><td>Solo el número, para comprobar la edad mínima.</td></tr>
+                        <tr><td><strong>Fechas</strong></td><td>De creación de la cuenta, de aceptación de esta política y del último cambio de contraseña.</td></tr>
+                        <tr><td><strong>Tus listas</strong></td><td>Favoritos, historial, listas personalizadas, estados de series, marcadores y progreso de lectura, para sincronizarlos entre tus dispositivos.</td></tr>
+                        <tr><td><strong>Comentarios</strong></td><td>El texto, la fecha, la obra en la que comentas y tu nombre de usuario.</td></tr>
+                    </table>
+                </div>
+
+                <h3>Datos técnicos</h3>
+                <p>Como en cualquier web, tu dirección IP llega a los servidores. AniNova la usa solo en memoria y
+                   durante unos segundos para limitar abusos (por ejemplo, evitar que alguien publique cientos de
+                   comentarios), y no la guarda. Los proveedores de alojamiento pueden registrarla en sus propios
+                   registros técnicos (ver punto 4).</p>
+            </section>
+
+            <section id="finalidad">
+                <h2>3. Para qué se usan y con qué base legal</h2>
+                <ul class="list">
+                    <li><strong>Darte el servicio que pides</strong>, es decir, tu cuenta, la sincronización y los comentarios. La base es la ejecución del servicio que solicitas (art. 6.1.b del RGPD).</li>
+                    <li><strong>Comprobar la edad mínima</strong>, por obligación legal (art. 6.1.c del RGPD y art. 7 de la LOPDGDD).</li>
+                    <li><strong>Proteger el servicio</strong> frente a abusos, por interés legítimo (art. 6.1.f del RGPD).</li>
+                </ul>
+                <p>No se usan tus datos para publicidad, para elaborar perfiles ni para tomar decisiones automatizadas.</p>
+            </section>
+
+            <section id="proveedores">
+                <h2>4. Con quién se comparten</h2>
+                <p>Con nadie con fines comerciales. Solo intervienen los proveedores técnicos que hacen funcionar la web.
+                   Tratan los datos por cuenta de AniNova, según sus propias condiciones:</p>
+                <div class="table-wrap">
+                    <table>
+                        <tr><th>Proveedor</th><th>Para qué</th></tr>
+                        <tr><td><strong>Google Firebase</strong> (Firestore)</td><td>Base de datos de cuentas, listas y comentarios.</td></tr>
+                        <tr><td><strong>Vercel</strong></td><td>Servidor de la API.</td></tr>
+                        <tr><td><strong>Netlify</strong></td><td>Alojamiento de la web.</td></tr>
+                        <tr><td><strong>Google Fonts y cdnjs (Cloudflare)</strong></td><td>Tipografías e iconos. Tu navegador los descarga directamente de ellos.</td></tr>
+                    </table>
+                </div>
+                <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo. Lo hacen con las
+                   garantías que exige el RGPD (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo).</p>
+                <div class="note">
+                    <p><strong>Reproductores y fuentes externas.</strong> Los vídeos, imágenes y textos se cargan desde
+                       sitios de terceros que AniNova no controla. Esos sitios pueden usar sus propias cookies o
+                       rastreadores, según sus políticas.</p>
+                </div>
+            </section>
+
+            <section id="conservacion">
+                <h2>5. Cuánto tiempo se guardan</h2>
+                <p>Mientras mantengas tu cuenta. Al eliminarla se borran de inmediato tu usuario, tus listas y tus
+                   comentarios. Las copias técnicas de los proveedores desaparecen según sus plazos habituales.
+                   Los datos guardados solo en tu dispositivo puedes borrarlos tú en cualquier momento, borrando los
+                   datos del navegador o de la app.</p>
+            </section>
+
+            <section id="derechos">
+                <h2>6. Tus derechos</h2>
+                <p>Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, supresión,
+                   oposición, limitación y portabilidad</strong>:</p>
+                <ul class="list">
+                    <li><strong>Ver tus datos:</strong> están todos en tu página de <a href="cuenta.html">Cuenta</a>.</li>
+                    <li><strong>Cambiar tu contraseña:</strong> en Cuenta → Ajustes.</li>
+                    <li><strong>Borrar tu cuenta y todos tus datos:</strong> en Cuenta → Ajustes → Eliminar cuenta. Es inmediato.</li>
+                    <li><strong>Cualquier otra petición:</strong> por el canal del punto 1.</li>
+                </ul>
+                <p>Si crees que no se han respetado tus derechos, puedes reclamar ante la
+                   <a href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
+            </section>
+
+            <section id="menores">
+                <h2>7. Menores de edad</h2>
+                <p>Para crear una cuenta hay que tener <strong>al menos 14 años</strong>, la edad a partir de la cual la
+                   ley española permite dar el consentimiento propio (art. 7 de la LOPDGDD). Si detectamos una cuenta de
+                   alguien menor de esa edad, se eliminará.</p>
+                <p>Parte del contenido de terceros al que se puede acceder no está pensado para todas las edades.
+                   Se recomienda la supervisión de un adulto.</p>
+            </section>
+
+            <section id="seguridad">
+                <h2>8. Seguridad</h2>
+                <p>Todas las conexiones van cifradas (HTTPS). Las contraseñas se guardan con un algoritmo de resumen
+                   resistente (scrypt con sal) y las sesiones usan un token firmado. Hay límites de intentos para
+                   dificultar los accesos no autorizados.</p>
+                <p>Como la cuenta no usa email, <strong>una contraseña olvidada no se puede recuperar</strong>.
+                   Guárdala en un lugar seguro y no la reutilices en otros sitios.</p>
+            </section>
+
+            <section id="condiciones">
+                <h2>9. Condiciones de uso</h2>
+                <p>Al usar AniNova aceptas estas condiciones:</p>
+                <ul class="list">
+                    <li>Es un servicio <strong>gratuito, personal y sin ánimo de lucro</strong>. No tiene publicidad ni versiones de pago.</li>
+                    <li>Te comprometes a usarlo para fines <strong>personales y no comerciales</strong>.</li>
+                    <li>Eres responsable de lo que escribes en los comentarios. No se permiten insultos, acoso, spam,
+                        datos personales de otras personas, contenido ilegal ni enlaces a sitios maliciosos.
+                        Los comentarios y cuentas que incumplan estas normas pueden eliminarse sin aviso.</li>
+                    <li>El servicio se ofrece <strong>"tal cual"</strong>, sin garantía de disponibilidad. Las fuentes
+                        externas pueden dejar de funcionar en cualquier momento.</li>
+                    <li>La app y la web pueden cambiar o dejar de estar disponibles sin previo aviso.</li>
+                </ul>
+            </section>
+
+            <section id="contenido">
+                <h2>10. Contenido de terceros y derechos de autor</h2>
+                <p>AniNova <strong>no aloja, sube ni almacena</strong> vídeos, imágenes ni textos de ninguna obra.
+                   Muestra, con una interfaz propia, contenido que ya está publicado en sitios de terceros, que son
+                   los responsables de él. Todas las obras, nombres, imágenes y marcas pertenecen a sus legítimos
+                   propietarios.</p>
+                <p>Los datos de películas y series proceden de <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.
+                   AniNova usa su API, pero TMDB no avala ni certifica este proyecto.</p>
+                <p><strong>Solicitudes de retirada:</strong> si eres titular de derechos y quieres que se retire alguna
+                   referencia, escribe por el canal del punto 1. Indica la obra y la página. Se atenderá lo antes posible.</p>
+            </section>
+
+            <section id="cambios">
+                <h2>11. Cambios en esta página</h2>
+                <p>Si esta política cambia de forma importante, lo verás indicado en la web o en la app, y la fecha de
+                   arriba se actualizará.</p>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        © 2025 - 2026 AniNova · Proyecto personal sin ánimo de lucro · <a href="index.html">Inicio</a> · <a href="cuenta.html">Cuenta</a>
+    </footer>
+</body>
+</html>

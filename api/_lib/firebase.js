@@ -162,6 +162,40 @@ async function setSyncData(id, data) {
     return true;
 }
 
+/**
+ * Elimina por completo una cuenta: el usuario, sus listas sincronizadas,
+ * sus subcolecciones antiguas (favorites/watched) y sus comentarios.
+ * Devuelve cuántos comentarios se borraron.
+ */
+async function deleteUserData(id) {
+    if (useFirestore) {
+        const userRef = db.collection('users').doc(id);
+        for (const sub of ['favorites', 'watched']) {
+            const snap = await userRef.collection(sub).get();
+            for (const d of snap.docs) await d.ref.delete();
+        }
+        const comments = await db.collection('comments').where('userId', '==', id).get();
+        // Lotes de 400 (Firestore admite 500 operaciones por lote)
+        for (let i = 0; i < comments.docs.length; i += 400) {
+            const batch = db.batch();
+            comments.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+            await batch.commit();
+        }
+        await db.collection('userSync').doc(id).delete();
+        await userRef.delete();
+        return comments.size;
+    }
+    let removed = 0;
+    for (const arr of memoryComments.values()) {
+        for (let i = arr.length - 1; i >= 0; i--) {
+            if (arr[i].userId === id) { arr.splice(i, 1); removed++; }
+        }
+    }
+    memorySync.delete(id);
+    memoryUsers.delete(id);
+    return removed;
+}
+
 // ============================================================
 // User Favorites & Watched (Firestore only — requires auth)
 // ============================================================
@@ -207,7 +241,7 @@ async function removeWatched(userId, contentId) {
 module.exports = {
     db, useFirestore,
     getComments, addComment, deleteComment,
-    getUser, createUser, updateUser, getSyncData, setSyncData,
+    getUser, createUser, updateUser, getSyncData, setSyncData, deleteUserData,
     getUserFavorites, addUserFavorite, removeUserFavorite,
     getUserWatched, markAsWatched, removeWatched,
 };

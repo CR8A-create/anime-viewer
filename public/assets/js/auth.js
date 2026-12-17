@@ -5,9 +5,10 @@
 // API global: window.Auth
 //   user()            → { username, age } | null
 //   token()           → string | null
-//   register(u,p,age) / login(u,p) → Promise (lanza Error con mensaje)
+//   register(u,p,age,accept) / login(u,p) → Promise (lanza Error con mensaje)
 //   logout()
 //   changePassword(actual, nueva) → Promise (lanza Error con mensaje)
+//   deleteAccount(contraseña) → borra la cuenta y sus datos en el servidor y en este dispositivo
 //   headers()         → cabecera Authorization si hay sesión
 //   syncPush(data) / syncPull() → sincroniza "Mi Lista" con la nube
 // ============================================================
@@ -41,8 +42,8 @@
         return data;
     }
 
-    async function register(username, password, age) {
-        const data = await call('register', { username, password, age });
+    async function register(username, password, age, acceptPrivacy) {
+        const data = await call('register', { username, password, age, acceptPrivacy: acceptPrivacy === true });
         save({ token: data.token, username: data.user.username, age: data.user.age });
         return data.user;
     }
@@ -60,6 +61,14 @@
     }
 
     function logout() { localStorage.removeItem(K); }
+
+    /** Borra la cuenta en el servidor (pide la contraseña) y después todo lo
+     *  que AniNova guarda en este dispositivo (listas, historial, ajustes). */
+    async function deleteAccount(password) {
+        const data = await call('delete', { password });
+        Object.keys(localStorage).filter(k => k.startsWith('anv_')).forEach(k => localStorage.removeItem(k));
+        return data;
+    }
 
     // ---- Sincronización de "Mi Lista" ----
     /** Sube las listas; el servidor las FUSIONA con las de tus otros
@@ -87,5 +96,5 @@
         } catch { return null; }
     }
 
-    window.Auth = { user, token, register, login, logout, changePassword, headers, syncPush, syncPull, API };
+    window.Auth = { user, token, register, login, logout, changePassword, deleteAccount, headers, syncPush, syncPull, API };
 })();

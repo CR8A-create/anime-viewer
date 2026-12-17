@@ -77,14 +77,19 @@ function validatePassword(p) {
     if (p.length > 100) return 'Contraseña demasiado larga';
     return null;
 }
+const MIN_AGE = 14;
+
 function validateAge(a) {
     const n = parseInt(a, 10);
-    if (!Number.isFinite(n) || n < 5 || n > 120) return 'Edad no válida';
+    if (!Number.isFinite(n) || n < 1 || n > 120) return 'Edad no válida';
+    // En España (LOPDGDD, art. 7) un menor de 14 años no puede dar su
+    // consentimiento al tratamiento de sus datos: no se crean esas cuentas.
+    if (n < MIN_AGE) return `Necesitas tener al menos ${MIN_AGE} años para crear una cuenta`;
     return null;
 }
 
 module.exports = {
     hashPassword, checkPassword,
     signToken, verifyToken, authFromRequest,
-    validateUsername, validatePassword, validateAge,
+    validateUsername, validatePassword, validateAge, MIN_AGE,
 };

@@ -157,7 +157,16 @@ se guarda para funciones futuras.
   colección `users` (doc id = username en minúsculas) y `userSync` (blob de
   listas). Sin Firebase (local) → memoria.
 - Endpoints: `POST /api/auth/register|login`, `GET /api/auth/me`,
-  `GET|POST /api/auth/sync` (Bearer token).
+  `GET|POST /api/auth/sync` (Bearer token), `POST /api/auth/password` y
+  `POST /api/auth/delete { password }`.
+- **Privacidad (dic. 2026)**: `public/privacidad.html` (política RGPD +
+  condiciones + aviso legal). El registro exige `acceptPrivacy: true` (se guarda
+  `privacyAcceptedAt`) y edad ≥ 14 (`MIN_AGE` en `auth.js`, art. 7 LOPDGDD).
+  `delete` borra `users/{id}` (y subcolecciones), `userSync/{id}` y los
+  comentarios con ese `userId` (`fb.deleteUserData`), y el cliente limpia las
+  claves `anv_*` de localStorage. Un token de una cuenta borrada ya no puede
+  sincronizar (401) y sus comentarios salen como anónimos. Si cambia qué datos
+  se guardan, ACTUALIZAR privacidad.html.
 - Frontend `assets/js/auth.js` (window.Auth) + `cuenta.html` (perfil estilo
   Crunchyroll: pestañas Historial / Favoritos / Mis Listas con listas
   personalizadas). Enlace "Cuenta" en todos los navs y en la portada.
